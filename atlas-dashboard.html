@@ -1,0 +1,2558 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard | Atlas Investment</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+ <style>
+    /* ── DARK THEME (default) ─────────────────────── */
+    :root {
+      --dark:       #0a0a14;
+      --dark-2:     #111127;
+      --dark-3:     #1a1a35;
+      --card-bg:    #13132a;
+      --sidebar-bg: #0d0d22;
+      --gold:       #c49b53;
+      --gold-light: #e0b97a;
+      --gold-dim:   rgba(196,155,83,0.15);
+      --text:       #e8e8f0;
+      --text-muted: #8888aa;
+      --border:     rgba(196,155,83,0.25);
+      --border-dim: rgba(255,255,255,0.07);
+      --green:      #6BBD7E;
+      --red:        #e55555;
+      --blue:       #4A90D9;
+      --radius:     12px;
+      --sidebar-w:  240px;
+      --input-bg:   #1a1a35;
+    }
+
+    /* ── LIGHT THEME ──────────────────────────────── */
+    [data-theme="light"] {
+      --dark:       #f5f5f0;
+      --dark-2:     #eeeee8;
+      --dark-3:     #e4e4dc;
+      --card-bg:    #ffffff;
+      --sidebar-bg: #1a1a2e;
+      --gold:       #a07830;
+      --gold-light: #c49b53;
+      --gold-dim:   rgba(160,120,48,0.12);
+      --text:       #1a1a2e;
+      --text-muted: #55557a;
+      --border:     rgba(160,120,48,0.3);
+      --border-dim: rgba(0,0,0,0.08);
+      --green:      #16a34a;
+      --red:        #dc2626;
+      --blue:       #2563eb;
+      --input-bg:   #eeeee8;
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--dark);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+      font-size: 14px;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    /* ── THEME TOGGLE BUTTON ──────────────────────── */
+    .theme-toggle {
+      background: var(--gold-dim);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 0.35rem 0.8rem;
+      cursor: pointer;
+      font-size: 0.78rem;
+      color: var(--gold);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .theme-toggle:hover { background: var(--border); }
+
+    /* ── SIDEBAR ──────────────────────────────────── */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border-dim);
+      display: flex; flex-direction: column;
+      position: fixed; top:0; left:0; bottom:0;
+      z-index: 100; overflow-y: auto;
+      transition: background 0.3s ease;
+    }
+    .sidebar-logo {
+      display:flex; align-items:center; gap:0.6rem;
+      padding:1.5rem 1.2rem;
+      border-bottom:1px solid var(--border-dim);
+      text-decoration:none;
+    }
+    .logo-mark {
+      width:32px; height:32px;
+      background:#c49b53; color:#0a0a14;
+      display:flex; align-items:center; justify-content:center;
+      font-family:'Cormorant Garamond',serif;
+      font-size:1rem; font-weight:700;
+      border-radius:7px; flex-shrink:0;
+    }
+    .logo-text { font-family:'Cormorant Garamond',serif; font-size:0.95rem; font-weight:600; color:#fff; }
+    .logo-accent { color:#c49b53; }
+
+    .sidebar-nav { flex:1; padding:1rem 0.75rem; }
+    .nav-section { margin-bottom:0.5rem; }
+    .nav-section-label {
+      font-size:0.68rem; text-transform:uppercase; letter-spacing:0.15em;
+      color:rgba(255,255,255,0.4); padding:0.5rem 0.75rem;
+    }
+    .nav-item {
+      display:flex; align-items:center; gap:0.75rem;
+      padding:0.65rem 0.75rem; border-radius:8px;
+      color:rgba(255,255,255,0.5); text-decoration:none;
+      font-size:0.88rem; transition:all 0.2s ease;
+      cursor:pointer; border:none; background:none;
+      width:100%; text-align:left;
+    }
+    .nav-item:hover { background:rgba(255,255,255,0.07); color:#fff; }
+    .nav-item.active { background:rgba(196,155,83,0.15); color:#c49b53; border:1px solid rgba(196,155,83,0.25); }
+    .nav-item .icon { font-size:1rem; width:20px; text-align:center; }
+    .nav-item.logout-btn { color:rgba(229,85,85,0.7); margin-top:0.2rem; }
+    .nav-item.logout-btn:hover { background:rgba(229,85,85,0.1); color:#e55555; }
+
+    .sidebar-user {
+      border-top:1px solid var(--border-dim);
+      padding:1rem 1.2rem;
+      display:flex; align-items:center; gap:0.75rem;
+    }
+    .user-avatar {
+      width:36px; height:36px;
+      background:rgba(196,155,83,0.15); border:1.5px solid rgba(196,155,83,0.25);
+      border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      font-size:0.85rem; font-weight:600; color:#c49b53;
+      flex-shrink:0; overflow:hidden;
+    }
+    .user-avatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+    .user-info { flex:1; overflow:hidden; }
+    .user-name { font-size:0.85rem; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .user-role { font-size:0.72rem; color:rgba(255,255,255,0.4); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+    /* ── MAIN ─────────────────────────────────────── */
+    .main { margin-left:var(--sidebar-w); flex:1; display:flex; flex-direction:column; min-height:100vh; }
+
+    .topbar {
+      background:var(--dark); border-bottom:1px solid var(--border-dim);
+      padding:1rem 2rem; display:flex; align-items:center;
+      justify-content:space-between; position:sticky; top:0; z-index:50;
+      transition:background 0.3s ease;
+    }
+    .topbar-left h1 { font-family:'Cormorant Garamond',serif; font-size:1.4rem; font-weight:400; }
+    .topbar-left p { font-size:0.8rem; color:var(--text-muted); margin-top:0.1rem; }
+    .topbar-right { display:flex; align-items:center; gap:0.75rem; }
+    .notif-btn {
+      width:36px; height:36px; background:var(--card-bg);
+      border:1px solid var(--border-dim); border-radius:8px;
+      display:flex; align-items:center; justify-content:center;
+      cursor:pointer; font-size:1rem; position:relative;
+      transition:background 0.3s;
+    }
+    .notif-dot { position:absolute; top:6px; right:6px; width:7px; height:7px; background:var(--gold); border-radius:50%; border:1px solid var(--dark); }
+    .topbar-greeting { font-size:0.88rem; color:var(--text-muted); }
+    .topbar-greeting span { color:var(--gold); font-weight:500; }
+
+    /* ── CONTENT ──────────────────────────────────── */
+    .content { padding:2rem; flex:1; }
+    .content-panel { display:none; }
+    .content-panel.active { display:block; }
+
+    /* ── SETUP BANNER ─────────────────────────────── */
+    .setup-banner {
+      background:linear-gradient(135deg,rgba(196,155,83,0.08),rgba(196,155,83,0.03));
+      border:1px solid var(--border); border-radius:var(--radius);
+      padding:1.2rem 1.5rem;
+      display:flex; align-items:center; gap:1.2rem;
+      margin-bottom:1.5rem;
+    }
+    .setup-banner-icon { font-size:1.6rem; }
+    .setup-banner-text { flex:1; }
+    .setup-banner-text strong { display:block; color:var(--gold); font-size:0.9rem; margin-bottom:0.2rem; }
+    .setup-banner-text span { font-size:0.8rem; color:var(--text-muted); }
+    .setup-banner-btn {
+      padding:0.55rem 1.1rem; background:var(--gold); color:#0a0a14;
+      border:none; border-radius:6px; font-size:0.8rem; font-weight:600;
+      cursor:pointer; font-family:inherit; white-space:nowrap; transition:background 0.2s;
+    }
+    .setup-banner-btn:hover { background:var(--gold-light); }
+
+    /* ── STAT CARDS ───────────────────────────────── */
+    .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:1.5rem; }
+    .stat-card {
+      background:var(--card-bg); border:1px solid var(--border-dim);
+      border-radius:var(--radius); padding:1.3rem; transition:all 0.2s;
+    }
+    .stat-card:hover { border-color:var(--border); }
+    .sc-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem; }
+    .sc-label { font-size:0.78rem; color:var(--text-muted); }
+    .sc-icon { font-size:1.1rem; opacity:0.6; }
+    .sc-value { font-family:'Cormorant Garamond',serif; font-size:1.6rem; font-weight:600; line-height:1; margin-bottom:0.4rem; color:var(--text-muted); }
+    .sc-sub { font-size:0.72rem; color:var(--text-muted); opacity:0.6; }
+
+    /* ── DASHBOARD GRID ──────────────────────────── */
+    .dashboard-grid { display:grid; grid-template-columns:1fr 360px; gap:1.5rem; }
+    .panel-card { background:var(--card-bg); border:1px solid var(--border-dim); border-radius:var(--radius); overflow:hidden; transition:background 0.3s; }
+    .panel-header { display:flex; justify-content:space-between; align-items:center; padding:1.2rem 1.5rem; border-bottom:1px solid var(--border-dim); }
+    .panel-title { font-family:'Cormorant Garamond',serif; font-size:1.1rem; font-weight:600; }
+    .panel-action { font-size:0.78rem; color:var(--gold); cursor:pointer; background:none; border:none; font-family:inherit; }
+
+    .chart-area { padding:1.5rem; }
+    .chart-placeholder {
+      width:100%; height:180px; background:var(--dark-3);
+      border:1px dashed var(--border-dim); border-radius:8px;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap:0.5rem; color:var(--text-muted);
+    }
+    .chart-placeholder span { font-size:1.8rem; opacity:0.3; }
+    .chart-placeholder p { font-size:0.78rem; opacity:0.5; }
+    .chart-period-btns { display:flex; gap:0.4rem; }
+    .period-btn {
+      padding:0.3rem 0.7rem; font-size:0.75rem; background:none;
+      border:1px solid var(--border-dim); border-radius:5px;
+      color:var(--text-muted); cursor:pointer; font-family:inherit; transition:all 0.2s;
+    }
+    .period-btn.active { background:var(--gold-dim); border-color:var(--gold); color:var(--gold); }
+
+    .empty-state { padding:3rem 1.5rem; display:flex; flex-direction:column; align-items:center; gap:0.75rem; text-align:center; }
+    .empty-state .es-icon { font-size:2.5rem; opacity:0.25; }
+    .empty-state .es-title { font-size:0.9rem; color:var(--text-muted); }
+    .empty-state .es-sub { font-size:0.78rem; color:var(--text-muted); opacity:0.6; max-width:280px; line-height:1.5; }
+
+    .wallet-display {
+      margin:1.2rem; background:linear-gradient(135deg,#1e1e40 0%,#2a2a55 100%);
+      border-radius:12px; padding:1.5rem;
+      border:1px solid rgba(196,155,83,0.2); position:relative; overflow:hidden;
+    }
+    .wallet-display::before {
+      content:''; position:absolute; width:200px; height:200px;
+      background:radial-gradient(circle,rgba(196,155,83,0.12) 0%,transparent 70%);
+      top:-50px; right:-50px; border-radius:50%;
+    }
+    .wallet-label { font-size:0.72rem; color:rgba(255,255,255,0.45); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:0.6rem; }
+    .wallet-balance { font-family:'Cormorant Garamond',serif; font-size:2rem; font-weight:600; margin-bottom:0.3rem; color:rgba(255,255,255,0.5); }
+    .wallet-note { font-size:0.75rem; color:rgba(255,255,255,0.3); margin-top:0.3rem; }
+    .wallet-actions { display:flex; gap:0.75rem; margin-top:1.2rem; }
+    .wa-btn {
+      flex:1; padding:0.6rem;
+      background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1);
+      border-radius:8px; color:rgba(255,255,255,0.5);
+      font-size:0.78rem; cursor:pointer; text-align:center;
+      font-family:inherit; transition:all 0.2s;
+    }
+    .wa-btn:hover { background:rgba(255,255,255,0.12); color:#fff; }
+
+    .quick-actions { display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; padding:1.2rem; }
+    .qa-btn {
+      display:flex; flex-direction:column; align-items:center; gap:0.5rem;
+      padding:1rem; background:var(--dark-3); border:1px solid var(--border-dim);
+      border-radius:10px; cursor:pointer; color:var(--text-muted);
+      font-size:0.8rem; transition:all 0.2s; text-align:center; font-family:inherit;
+    }
+    .qa-btn:hover { border-color:var(--border); color:var(--text); background:rgba(196,155,83,0.04); }
+    .qa-btn span { font-size:1.3rem; }
+
+    /* ── PROFILE FORM ─────────────────────────────── */
+    .profile-wrap { max-width:640px; }
+    .profile-avatar-section {
+      display:flex; align-items:center; gap:1.5rem;
+      padding:1.5rem; border-bottom:1px solid var(--border-dim);
+    }
+    .profile-avatar-large {
+      width:80px; height:80px;
+      background:var(--gold-dim); border:2px solid var(--border);
+      border-radius:50%; display:flex; align-items:center; justify-content:center;
+      font-size:1.8rem; color:var(--gold); flex-shrink:0; overflow:hidden;
+      position:relative; cursor:pointer;
+    }
+    .profile-avatar-large img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+    .avatar-overlay {
+      position:absolute; inset:0; background:rgba(0,0,0,0.5);
+      border-radius:50%; display:flex; align-items:center; justify-content:center;
+      opacity:0; transition:opacity 0.2s; font-size:1rem;
+    }
+    .profile-avatar-large:hover .avatar-overlay { opacity:1; }
+    .avatar-info h3 { font-family:'Cormorant Garamond',serif; font-size:1.3rem; font-weight:400; margin-bottom:0.3rem; }
+    .avatar-info p { font-size:0.8rem; color:var(--text-muted); margin-bottom:0.6rem; }
+    .avatar-upload-btn {
+      padding:0.4rem 0.9rem; background:var(--gold-dim);
+      border:1px solid var(--border); border-radius:6px;
+      color:var(--gold); font-size:0.78rem; cursor:pointer;
+      font-family:inherit; transition:all 0.2s;
+    }
+    .avatar-upload-btn:hover { background:rgba(196,155,83,0.25); }
+    .profile-form { padding:1.5rem; display:flex; flex-direction:column; gap:1.2rem; }
+    .form-row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+    .form-group { display:flex; flex-direction:column; gap:0.4rem; }
+    .form-group label { font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-muted); }
+    .form-input {
+      background:var(--input-bg); border:1px solid var(--border-dim);
+      border-radius:8px; padding:0.75rem 1rem;
+      color:var(--text); font-family:inherit; font-size:0.9rem;
+      outline:none; transition:border-color 0.2s; width:100%;
+    }
+    .form-input:focus { border-color:var(--gold); }
+    .form-input::placeholder { color:var(--text-muted); opacity:0.5; }
+    select.form-input { appearance:none; cursor:pointer; }
+    .form-save-btn {
+      padding:0.85rem 2rem; background:var(--gold); color:#0a0a14;
+      border:none; border-radius:8px; font-size:0.9rem; font-weight:600;
+      cursor:pointer; font-family:inherit; transition:all 0.2s; align-self:flex-start;
+    }
+    .form-save-btn:hover { background:var(--gold-light); transform:translateY(-1px); }
+    .form-save-btn:disabled { opacity:0.7; cursor:not-allowed; transform:none; }
+
+    /* Toast */
+    .toast {
+      position:fixed; bottom:2rem; right:2rem;
+      background:var(--green); color:#fff;
+      padding:0.75rem 1.2rem; border-radius:8px;
+      font-size:0.85rem; font-weight:500;
+      transform:translateY(100px); opacity:0;
+      transition:all 0.3s ease; z-index:9999;
+    }
+    .toast.show { transform:translateY(0); opacity:1; }
+    .toast.error { background:var(--red); }
+
+    /* KYC */
+    .kyc-step {
+      display:flex; align-items:center; gap:1rem;
+      padding:1rem; background:var(--dark-3);
+      border-radius:10px; border:1px solid var(--border-dim);
+    }
+    .kyc-step-icon { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.9rem; flex-shrink:0; }
+    .kyc-step-icon.done { background:rgba(107,189,126,0.15); color:var(--green); }
+    .kyc-step-icon.pending { background:var(--gold-dim); color:var(--gold); }
+
+    /* ── KYC WIZARD ──────────────────────────────── */
+    .kyc-wizard-steps {
+      display:flex; gap:0; margin-bottom:2rem; border-radius:10px; overflow:hidden;
+      border:1px solid var(--border-dim);
+    }
+    .kyc-wstep {
+      flex:1; padding:0.8rem 0.5rem; text-align:center; font-size:0.75rem;
+      background:var(--dark-3); color:var(--text-muted);
+      border-right:1px solid var(--border-dim); position:relative;
+      transition:all 0.3s;
+    }
+    .kyc-wstep:last-child { border-right:none; }
+    .kyc-wstep.active { background:var(--gold-dim); color:var(--gold); font-weight:600; }
+    .kyc-wstep.completed { background:rgba(107,189,126,0.08); color:var(--green); }
+    .kyc-wstep-num {
+      width:22px; height:22px; border-radius:50%;
+      background:rgba(255,255,255,0.08); border:1px solid var(--border-dim);
+      display:inline-flex; align-items:center; justify-content:center;
+      font-size:0.72rem; font-weight:700; margin-bottom:0.3rem;
+    }
+    .kyc-wstep.active .kyc-wstep-num { background:var(--gold); color:#0a0a14; border-color:var(--gold); }
+    .kyc-wstep.completed .kyc-wstep-num { background:var(--green); color:#fff; border-color:var(--green); }
+    .kyc-slide { display:none; }
+    .kyc-slide.active { display:block; }
+
+    /* Upload box */
+    .kyc-upload-box {
+      border:2px dashed var(--border-dim); border-radius:10px;
+      padding:2rem; text-align:center; cursor:pointer;
+      transition:all 0.2s; position:relative; overflow:hidden;
+    }
+    .kyc-upload-box:hover { border-color:var(--gold); background:var(--gold-dim); }
+    .kyc-upload-box.uploaded { border-color:var(--green); background:rgba(107,189,126,0.06); border-style:solid; }
+    .kyc-upload-box input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; }
+    .kyc-upload-icon { font-size:2rem; margin-bottom:0.5rem; }
+    .kyc-upload-name { font-size:0.78rem; color:var(--text-muted); margin-top:0.35rem; }
+
+    /* KYC status badge */
+    .kyc-badge {
+      display:inline-flex; align-items:center; gap:0.4rem;
+      padding:0.3rem 0.8rem; border-radius:20px; font-size:0.78rem; font-weight:600;
+    }
+    .kyc-badge.not-started { background:rgba(255,255,255,0.06); color:var(--text-muted); border:1px solid var(--border-dim); }
+    .kyc-badge.pending { background:var(--gold-dim); color:var(--gold); border:1px solid var(--border); }
+    .kyc-badge.verified { background:rgba(107,189,126,0.15); color:var(--green); border:1px solid rgba(107,189,126,0.3); }
+    .kyc-badge.rejected { background:rgba(229,85,85,0.1); color:var(--red); border:1px solid rgba(229,85,85,0.25); }
+
+    .kyc-nav-btns { display:flex; gap:0.75rem; margin-top:1.5rem; }
+    .kyc-back-btn {
+      padding:0.75rem 1.5rem; background:transparent; border:1px solid var(--border-dim);
+      border-radius:8px; color:var(--text-muted); cursor:pointer; font-family:inherit; font-size:0.88rem;
+    }
+    .kyc-next-btn {
+      flex:1; padding:0.75rem 1.5rem; background:var(--gold); color:#0a0a14;
+      border:none; border-radius:8px; font-size:0.88rem; font-weight:600;
+      cursor:pointer; font-family:inherit; transition:background 0.2s;
+    }
+    .kyc-next-btn:hover { background:var(--gold-light); }
+    .kyc-next-btn:disabled { opacity:0.6; cursor:not-allowed; }
+
+    .add-new-btn {
+      padding:0.55rem 1.2rem; background:var(--gold); color:#0a0a14;
+      border:none; border-radius:7px; font-size:0.82rem; font-weight:600;
+      cursor:pointer; font-family:inherit; transition:background 0.2s;
+    }
+    .add-new-btn:hover { background:var(--gold-light); }
+
+    .plan-card {
+      padding:1.2rem; background:var(--dark-3); border:1px solid var(--border-dim);
+      border-radius:10px; display:flex; justify-content:space-between; align-items:center; opacity:0.55;
+    }
+    .plan-locked-badge {
+      font-size:0.7rem; padding:0.25rem 0.6rem;
+      background:var(--gold-dim); color:var(--gold);
+      border:1px solid var(--border); border-radius:10px;
+    }
+
+    @media(max-width:1200px) { .stats-grid { grid-template-columns:repeat(2,1fr); } .dashboard-grid { grid-template-columns:1fr; } }
+    @media(max-width:960px)  { #panel-profile > div { grid-template-columns:1fr !important; } }
+    @media(max-width:768px) {
+      .sidebar { transform:translateX(-100%); } .sidebar.open { transform:translateX(0); }
+      .main { margin-left:0; } .stats-grid { grid-template-columns:1fr 1fr; } .form-row { grid-template-columns:1fr; }
+    }
+
+    /* ── WALLET TABS ──────────────────────────────── */
+    .wallet-tabs { display:flex; gap:0; border-bottom:1px solid var(--border-dim); }
+    .wallet-tab {
+      flex:1; padding:0.9rem 1rem; font-size:0.85rem; font-weight:500;
+      background:none; border:none; color:var(--text-muted);
+      cursor:pointer; font-family:inherit; border-bottom:2px solid transparent;
+      transition:all 0.2s; text-align:center;
+    }
+    .wallet-tab:hover { color:var(--text); }
+    .wallet-tab.active { color:var(--gold); border-bottom-color:var(--gold); }
+    .wallet-tab-panel { display:none; padding:1.5rem; }
+    .wallet-tab-panel.active { display:flex; flex-direction:column; gap:1rem; }
+
+    /* Transfer confirm card */
+    .transfer-confirm {
+      background:linear-gradient(135deg,rgba(107,189,126,0.08),rgba(107,189,126,0.03));
+      border:1px solid rgba(107,189,126,0.25); border-radius:10px;
+      padding:1.2rem 1.5rem; display:flex; align-items:center; gap:1rem;
+    }
+    .transfer-confirm-avatar {
+      width:44px; height:44px; border-radius:50%;
+      background:rgba(107,189,126,0.15); border:1.5px solid rgba(107,189,126,0.3);
+      display:flex; align-items:center; justify-content:center;
+      font-size:1.1rem; font-weight:700; color:var(--green); flex-shrink:0;
+    }
+
+    /* Transaction row */
+    .txn-row {
+      display:flex; align-items:center; gap:1rem;
+      padding:0.9rem 1.5rem; border-bottom:1px solid var(--border-dim);
+      transition:background 0.15s;
+    }
+    .txn-row:last-child { border-bottom:none; }
+    .txn-row:hover { background:rgba(255,255,255,0.02); }
+    .txn-icon {
+      width:38px; height:38px; border-radius:10px; flex-shrink:0;
+      display:flex; align-items:center; justify-content:center; font-size:1rem;
+    }
+    .txn-icon.deposit  { background:rgba(107,189,126,0.12); }
+    .txn-icon.withdraw { background:rgba(229,85,85,0.10); }
+    .txn-icon.sent     { background:rgba(74,144,217,0.12); }
+    .txn-icon.received { background:rgba(196,155,83,0.12); }
+    .txn-details { flex:1; }
+    .txn-title  { font-size:0.88rem; font-weight:500; }
+    .txn-date   { font-size:0.73rem; color:var(--text-muted); margin-top:0.15rem; }
+    .txn-amount { font-family:'Cormorant Garamond',serif; font-size:1.1rem; font-weight:600; text-align:right; }
+    .txn-amount.credit { color:var(--green); }
+    .txn-amount.debit  { color:var(--red); }
+  </style>
+</head>
+<body>
+
+
+
+
+
+
+<!-- ══ SIDEBAR ════════════════════════════════════════ -->
+<aside class="sidebar" id="sidebar">
+  <a href="#" class="sidebar-logo">
+    <div class="logo-mark">A</div>
+    <div class="logo-text">Atlas<span class="logo-accent"> Invest</span></div>
+  </a>
+  <nav class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-section-label">Main</div>
+      <button class="nav-item active" data-panel="dashboard"><span class="icon">📊</span> Dashboard</button>
+      <button class="nav-item" data-panel="wallet"><span class="icon">💰</span> Wallet</button>
+      <button class="nav-item" data-panel="transactions"><span class="icon">↔️</span> Transactions</button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">Accounts</div>
+      <button class="nav-item" data-panel="banks"><span class="icon">🏦</span> Bank Accounts</button>
+      <button class="nav-item" data-panel="cards"><span class="icon">💳</span> Cards</button>
+      <button class="nav-item" data-panel="investments"><span class="icon">📈</span> Investments</button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">Settings</div>
+      <button class="nav-item" data-panel="kyc"><span class="icon">🪪</span> KYC Verification</button>
+      <a href="#panel-profile" class="nav-item">
+  <span class="icon">👤</span> My Profile
+</a>
+
+      <!-- ✅ FIXED: Clean logout — no <a> inside <button> -->
+      <a href="login.html" class="nav-item logout-btn">
+  <span class="icon">👋</span> Log Out
+</a>
+    </div>
+  </nav>
+  <div class="sidebar-user">
+    <div class="user-avatar" id="sidebarAvatar">👤</div>
+    <div class="user-info">
+      <div class="user-name" id="sidebarName">Guest User</div>
+      <div class="user-role" id="sidebarRole">Atlas Investor</div>
+    </div>
+  </div>
+</aside>
+
+<!-- ══ MAIN ═══════════════════════════════════════════ -->
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 id="pageTitle">Dashboard</h1>
+      <p id="pageDate"></p>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-greeting">Welcome back, <span id="topbarName">Guest</span></div>
+      <!-- ✅ NEW: Theme toggle in topbar -->
+      <button class="theme-toggle" onclick="toggleTheme()">
+        <span id="toggleIcon">☀️</span>
+        <span id="toggleLabel">Light</span>
+      </button>
+      <div class="notif-btn">🔔<div class="notif-dot"></div></div>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ══ DASHBOARD PANEL ══════════════════════════ -->
+    <div class="content-panel active" id="panel-dashboard">
+      <div class="setup-banner" id="setupBanner">
+        <div class="setup-banner-icon">👋</div>
+        <div class="setup-banner-text">
+          <strong>Welcome to Atlas Investment!</strong>
+          <span>Go to <b>My Profile</b> to add your personal details — they'll appear everywhere on your dashboard.</span>
+        </div>
+        <button class="setup-banner-btn" onclick="switchPanel('profile')">Set Up Profile →</button>
+      </div>
+      <div class="setup-banner" id="identityCard" style="display:none">
+        <div style="width:46px;height:46px;border-radius:50%;background:var(--gold-dim);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.2rem;overflow:hidden;flex-shrink:0" id="dashAvatarBig">👤</div>
+        <div class="setup-banner-text">
+          <strong id="dashFullName">—</strong>
+          <span id="dashEmail">—</span>&nbsp;·&nbsp;<span id="dashPhone">—</span>
+        </div>
+        <button class="setup-banner-btn" id="dashKycBtn" onclick="switchPanel('kyc')">KYC Verification</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><div class="sc-header"><div class="sc-label">Total Portfolio</div><div class="sc-icon">💼</div></div><div class="sc-value" id="statPortfolio">₵0.00</div><div class="sc-sub" id="statPortfolioSub">No investments yet</div></div>
+        <div class="stat-card"><div class="sc-header"><div class="sc-label">Wallet Balance</div><div class="sc-icon">💰</div></div><div class="sc-value" id="statDashBalance">₵0.00</div><div class="sc-sub" id="statDashBalanceSub">No deposits yet</div></div>
+        <div class="stat-card"><div class="sc-header"><div class="sc-label">Monthly Return</div><div class="sc-icon">📈</div></div><div class="sc-value">₵0.00</div><div class="sc-sub">No active plans</div></div>
+        <div class="stat-card"><div class="sc-header"><div class="sc-label">Active Cards</div><div class="sc-icon">💳</div></div><div class="sc-value" style="color:var(--text-muted)" id="statCards">0</div><div class="sc-sub">No cards issued</div></div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div style="display:flex;flex-direction:column;gap:1.5rem">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div class="panel-title">Portfolio Performance</div>
+              <div class="chart-period-btns">
+                <button class="period-btn active">1W</button><button class="period-btn">1M</button>
+                <button class="period-btn">3M</button><button class="period-btn">1Y</button>
+              </div>
+            </div>
+            <div class="chart-area">
+              <div class="chart-placeholder"><span>📊</span><p>Chart will appear once you have active investments</p></div>
+            </div>
+            <div class="panel-header" style="border-top:1px solid var(--border-dim)">
+              <div class="panel-title">Recent Transactions</div>
+              <button class="panel-action" onclick="switchPanel('transactions')">View All</button>
+            </div>
+            <div id="dashRecentTxns">
+              <div class="empty-state" style="padding:2rem 1.5rem">
+                <div class="es-icon">↔️</div>
+                <div class="es-title">No transactions yet</div>
+                <div class="es-sub">Your transactions will appear here once you make a deposit or transfer.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:1.5rem">
+          <div class="panel-card">
+            <div class="panel-header"><div class="panel-title">My Wallet</div><button class="panel-action" onclick="switchPanel('wallet')">Details</button></div>
+            <div class="wallet-display">
+              <div class="wallet-label">Available Balance</div>
+              <div class="wallet-balance" id="dashWalletBalance">₵0.00</div>
+              <div class="wallet-note" id="dashWalletNote">Fund your wallet to get started</div>
+              <div class="wallet-actions">
+                <button class="wa-btn" onclick="switchPanel('wallet');switchWalletTab('deposit')">➕ Deposit</button>
+                <button class="wa-btn" onclick="switchPanel('wallet');switchWalletTab('send')">➡ Send</button>
+                <button class="wa-btn" onclick="switchPanel('wallet');switchWalletTab('withdraw')">🏦 Withdraw</button>
+              </div>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-header"><div class="panel-title">Quick Actions</div></div>
+            <div class="quick-actions">
+              <button class="qa-btn" onclick="switchPanel('wallet')"><span>💸</span> Fund Wallet</button>
+              <button class="qa-btn" onclick="switchPanel('cards')"><span>💳</span> Get a Card</button>
+              <button class="qa-btn" onclick="switchPanel('banks')"><span>🏦</span> Add Bank</button>
+              <button class="qa-btn" onclick="switchPanel('investments')"><span>📈</span> Invest Now</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ WALLET PANEL ══════════════════════════════ -->
+    <div class="content-panel" id="panel-wallet">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="sc-header"><div class="sc-label">Wallet Balance</div><div class="sc-icon">💰</div></div><div class="sc-value" id="walletStatBalance">₵0.00</div><div class="sc-sub">Available for use</div></div>
+        <div class="stat-card"><div class="sc-header"><div class="sc-label">Total Deposited</div><div class="sc-icon">⬇</div></div><div class="sc-value" id="walletStatDeposited">₵0.00</div><div class="sc-sub">Lifetime deposits</div></div>
+        <div class="stat-card"><div class="sc-header"><div class="sc-label">Total Withdrawn</div><div class="sc-icon">⬆</div></div><div class="sc-value" id="walletStatWithdrawn">₵0.00</div><div class="sc-sub">Lifetime withdrawals</div></div>
+        <div class="stat-card"><div class="sc-header"><div class="sc-label">Total Sent</div><div class="sc-icon">➡</div></div><div class="sc-value" id="walletStatSent">₵0.00</div><div class="sc-sub">Lifetime transfers</div></div>
+      </div>
+
+      <div class="panel-card" style="max-width:520px">
+
+        <!-- Tabs -->
+        <div class="wallet-tabs">
+          <button class="wallet-tab active" id="wtab-deposit"  onclick="switchWalletTab('deposit')">➕ Deposit</button>
+          <button class="wallet-tab"         id="wtab-withdraw" onclick="switchWalletTab('withdraw')">⬆ Withdraw</button>
+          <button class="wallet-tab"         id="wtab-send"     onclick="switchWalletTab('send')">➡ Send Money</button>
+        </div>
+
+        <!-- ── DEPOSIT TAB ── -->
+        <div class="wallet-tab-panel active" id="wpanel-deposit">
+          <div class="form-group">
+            <label>Amount to Deposit (₵)</label>
+            <input type="number" id="depositAmount" placeholder="e.g. 500.00" class="form-input" min="1" step="0.01"/>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.5rem">
+            <button onclick="setAmount('depositAmount',100)"  style="padding:0.5rem;background:var(--dark-3);border:1px solid var(--border-dim);border-radius:6px;color:var(--text-muted);cursor:pointer;font-family:inherit;font-size:0.8rem">₵100</button>
+            <button onclick="setAmount('depositAmount',500)"  style="padding:0.5rem;background:var(--dark-3);border:1px solid var(--border-dim);border-radius:6px;color:var(--text-muted);cursor:pointer;font-family:inherit;font-size:0.8rem">₵500</button>
+            <button onclick="setAmount('depositAmount',1000)" style="padding:0.5rem;background:var(--dark-3);border:1px solid var(--border-dim);border-radius:6px;color:var(--text-muted);cursor:pointer;font-family:inherit;font-size:0.8rem">₵1,000</button>
+            <button onclick="setAmount('depositAmount',5000)" style="padding:0.5rem;background:var(--dark-3);border:1px solid var(--border-dim);border-radius:6px;color:var(--text-muted);cursor:pointer;font-family:inherit;font-size:0.8rem">₵5,000</button>
+          </div>
+          <button class="form-save-btn" style="width:100%;text-align:center" id="depositBtn" onclick="doDeposit()">➕ Deposit Funds</button>
+        </div>
+
+        <!-- ── WITHDRAW TAB ── -->
+        <div class="wallet-tab-panel" id="wpanel-withdraw">
+          <div style="background:var(--dark-3);border:1px solid var(--border-dim);border-radius:8px;padding:1rem;display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:0.8rem;color:var(--text-muted)">Available Balance</span>
+            <span style="font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:600;color:var(--gold)" id="withdrawAvailable">₵0.00</span>
+          </div>
+          <div class="form-group">
+            <label>Amount to Withdraw (₵)</label>
+            <input type="number" id="withdrawAmount" placeholder="e.g. 200.00" class="form-input" min="1" step="0.01"/>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.5rem">
+            <button onclick="setAmount('withdrawAmount',100)"  style="padding:0.5rem;background:var(--dark-3);border:1px solid var(--border-dim);border-radius:6px;color:var(--text-muted);cursor:pointer;font-family:inherit;font-size:0.8rem">₵100</button>
+            <button onclick="setAmount('withdrawAmount',500)"  style="padding:0.5rem;background:var(--dark-3);border:1px solid var(--border-dim);border-radius:6px;color:var(--text-muted);cursor:pointer;font-family:inherit;font-size:0.8rem">₵500</button>
+            <button onclick="setAmount('withdrawAmount',1000)" style="padding:0.5rem;background:var(--dark-3);border:1px solid var(--border-dim);border-radius:6px;color:var(--text-muted);cursor:pointer;font-family:inherit;font-size:0.8rem">₵1,000</button>
+            <button onclick="setAmount('withdrawAmount',5000)" style="padding:0.5rem;background:var(--dark-3);border:1px solid var(--border-dim);border-radius:6px;color:var(--text-muted);cursor:pointer;font-family:inherit;font-size:0.8rem">₵5,000</button>
+          </div>
+          <button class="form-save-btn" style="width:100%;text-align:center;background:var(--blue)" id="withdrawBtn" onclick="doWithdraw()">⬆ Withdraw Funds</button>
+        </div>
+
+        <!-- ── SEND MONEY TAB ── -->
+        <div class="wallet-tab-panel" id="wpanel-send">
+          <div style="background:var(--dark-3);border:1px solid var(--border-dim);border-radius:8px;padding:1rem;display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:0.8rem;color:var(--text-muted)">Available Balance</span>
+            <span style="font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:600;color:var(--gold)" id="sendAvailable">₵0.00</span>
+          </div>
+
+          <!-- Step 1: Find recipient -->
+          <div id="sendStep1">
+            <div class="form-group">
+              <label>Recipient Full Name</label>
+              <input type="text" id="sendName" placeholder="e.g. Kofi Mensah" class="form-input"/>
+            </div>
+            <div class="form-group">
+              <label>Recipient Phone Number</label>
+              <input type="tel" id="sendPhone" placeholder="e.g. 0244000000" class="form-input"/>
+            </div>
+            <button class="form-save-btn" style="width:100%;text-align:center;background:var(--dark-3);border:1px solid var(--border);color:var(--gold)" id="lookupBtn" onclick="doLookup()">🔍 Find Account</button>
+          </div>
+
+          <!-- Step 2: Confirm recipient + enter amount (hidden until lookup succeeds) -->
+          <div id="sendStep2" style="display:none;flex-direction:column;gap:1rem">
+            <!-- Confirm card -->
+            <div class="transfer-confirm" id="transferConfirmCard">
+              <div class="transfer-confirm-avatar" id="transferAvatar">?</div>
+              <div style="flex:1">
+                <div style="font-size:0.88rem;font-weight:600;color:var(--text)" id="transferReceiverName">—</div>
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.15rem" id="transferReceiverPhone">—</div>
+                <div style="font-size:0.72rem;color:var(--green);margin-top:0.3rem">✅ Account verified</div>
+              </div>
+              <button onclick="resetSend()" style="font-size:0.75rem;color:var(--text-muted);background:none;border:none;cursor:pointer;font-family:inherit">✕ Change</button>
+            </div>
+            <div class="form-group">
+              <label>Amount to Send (₵)</label>
+              <input type="number" id="sendAmount" placeholder="e.g. 150.00" class="form-input" min="1" step="0.01"/>
+            </div>
+            <div class="form-group">
+              <label>Note <span style="color:var(--text-muted);font-size:0.72rem">(optional)</span></label>
+              <input type="text" id="sendNote" placeholder="e.g. School fees, rent, etc." class="form-input" maxlength="100"/>
+            </div>
+            <button class="form-save-btn" style="width:100%;text-align:center" id="sendBtn" onclick="doTransfer()">➡ Send Money</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══ TRANSACTIONS PANEL ════════════════════════ -->
+    <div class="content-panel" id="panel-transactions">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div class="panel-title">Transaction History</div>
+          <select id="txnFilter" onchange="renderTransactions()" style="background:var(--dark-3);border:1px solid var(--border-dim);border-radius:6px;padding:0.35rem 0.7rem;color:var(--text-muted);font-size:0.78rem;font-family:inherit;outline:none">
+            <option value="all">All Types</option>
+            <option value="deposit">Deposits</option>
+            <option value="withdraw">Withdrawals</option>
+            <option value="transfer_sent">Sent</option>
+            <option value="transfer_received">Received</option>
+          </select>
+        </div>
+        <div id="txnList">
+          <div class="empty-state">
+            <div class="es-icon">📋</div>
+            <div class="es-title">No transactions yet</div>
+            <div class="es-sub">When you deposit, withdraw, or send money, all your transaction history will appear here automatically.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ BANKS PANEL ═══════════════════════════════ -->
+    <div class="content-panel" id="panel-banks">
+      <div style="max-width:640px">
+
+        <!-- Add Bank Button -->
+        <div style="display:flex;justify-content:flex-end;margin-bottom:1.5rem">
+          <button class="add-new-btn" onclick="toggleBankForm()" id="addBankBtn">+ Add Bank Account</button>
+        </div>
+
+        <!-- Add Bank Form — hidden by default, slides open on button click -->
+        <div class="panel-card" id="bankFormCard" style="display:none;margin-bottom:1.5rem">
+          <div class="panel-header">
+            <div class="panel-title">Add New Bank Account</div>
+            <button class="panel-action" onclick="toggleBankForm()">✕ Cancel</button>
+          </div>
+          <div style="padding:1.5rem;display:flex;flex-direction:column;gap:1rem">
+            <div class="form-group">
+              <label>Bank Name</label>
+              <select id="bankNameInput" class="form-input">
+                <option value="">Select your bank...</option>
+                <option>GCB Bank</option>
+                <option>Ecobank Ghana</option>
+                <option>Absa Bank Ghana</option>
+                <option>Stanbic Bank Ghana</option>
+                <option>Fidelity Bank Ghana</option>
+                <option>Access Bank Ghana</option>
+                <option>Zenith Bank Ghana</option>
+                <option>Standard Chartered</option>
+                <option>CalBank</option>
+                <option>First Atlantic Bank</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Account Number</label>
+              <input type="text" id="bankAccNumInput" placeholder="Enter your account number" class="form-input" maxlength="20"/>
+            </div>
+            <div class="form-group">
+              <label>Account Holder Name</label>
+              <input type="text" id="bankHolderInput" placeholder="Name as it appears on the account" class="form-input"/>
+            </div>
+            <div class="form-group">
+              <label>Account Type</label>
+              <select id="bankTypeInput" class="form-input">
+                <option value="">Select account type...</option>
+                <option>Savings</option>
+                <option>Current / Checking</option>
+              </select>
+            </div>
+            <div style="display:flex;gap:0.75rem;padding-top:0.5rem">
+              <button class="form-save-btn" onclick="saveBankAccount()">🏦 Save Bank Account</button>
+              <button onclick="toggleBankForm()" style="padding:0.85rem 1.5rem;background:transparent;color:var(--text-muted);border:1px solid var(--border-dim);border-radius:8px;cursor:pointer;font-family:inherit;font-size:0.9rem">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Banks List — shows empty state or real bank cards -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div class="panel-title">Linked Bank Accounts</div>
+            <span id="bankCountBadge" style="font-size:0.78rem;color:var(--text-muted)"></span>
+          </div>
+          <div id="bankListContainer">
+            <!-- Empty state shown when no banks added -->
+            <div class="empty-state" id="bankEmptyState">
+              <div class="es-icon">🏦</div>
+              <div class="es-title">No bank accounts linked</div>
+              <div class="es-sub">Click "+ Add Bank Account" above to link your bank and enable deposits and withdrawals.</div>
+            </div>
+            <!-- Bank cards rendered here by JS -->
+            <div id="bankCardsList" style="padding:0.5rem 1.5rem 1rem"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══ CARDS PANEL ═══════════════════════════════ -->
+    <div class="content-panel" id="panel-cards">
+      <div style="max-width:760px">
+
+        <!-- Request Card Button -->
+        <div style="display:flex;justify-content:flex-end;margin-bottom:1.5rem">
+          <button class="add-new-btn" onclick="toggleCardForm()" id="addCardBtn">+ Request a Card</button>
+        </div>
+
+        <!-- Request Card Form — hidden by default -->
+        <div class="panel-card" id="cardFormCard" style="display:none;margin-bottom:1.5rem">
+          <div class="panel-header">
+            <div class="panel-title">Request a New Card</div>
+            <button class="panel-action" onclick="toggleCardForm()">✕ Cancel</button>
+          </div>
+          <div style="padding:1.5rem;display:flex;flex-direction:column;gap:1rem">
+
+            <!-- Card Type -->
+            <div class="form-group">
+              <label>Card Type</label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-top:0.3rem">
+                <label id="lbl-physical" onclick="selectCardType('Physical')" style="display:flex;align-items:center;gap:0.75rem;padding:1rem;border:1px solid var(--border-dim);border-radius:8px;cursor:pointer;transition:all 0.2s">
+                  <input type="radio" name="cardType" id="r-physical" style="accent-color:var(--gold)"/>
+                  <div>
+                    <div style="font-size:0.88rem;font-weight:500">💳 Physical Card</div>
+                    <div style="font-size:0.72rem;color:var(--text-muted)">Delivered to your address</div>
+                  </div>
+                </label>
+                <label id="lbl-virtual" onclick="selectCardType('Virtual')" style="display:flex;align-items:center;gap:0.75rem;padding:1rem;border:1px solid var(--border-dim);border-radius:8px;cursor:pointer;transition:all 0.2s">
+                  <input type="radio" name="cardType" id="r-virtual" style="accent-color:var(--gold)"/>
+                  <div>
+                    <div style="font-size:0.88rem;font-weight:500">🌐 Virtual Card</div>
+                    <div style="font-size:0.72rem;color:var(--text-muted)">Instant, use online</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Card Network -->
+            <div class="form-group">
+              <label>Card Network</label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-top:0.3rem">
+                <label id="lbl-visa" onclick="selectCardNetwork('Visa')" style="display:flex;align-items:center;gap:0.75rem;padding:1rem;border:1px solid var(--border-dim);border-radius:8px;cursor:pointer;transition:all 0.2s">
+                  <input type="radio" name="cardNetwork" id="r-visa" style="accent-color:var(--gold)"/>
+                  <div style="font-size:0.9rem;font-weight:600;letter-spacing:0.05em">VISA</div>
+                </label>
+                <label id="lbl-mastercard" onclick="selectCardNetwork('Mastercard')" style="display:flex;align-items:center;gap:0.75rem;padding:1rem;border:1px solid var(--border-dim);border-radius:8px;cursor:pointer;transition:all 0.2s">
+                  <input type="radio" name="cardNetwork" id="r-mastercard" style="accent-color:var(--gold)"/>
+                  <div style="font-size:0.9rem;font-weight:600;letter-spacing:0.05em">MASTERCARD</div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Cardholder Name -->
+            <div class="form-group">
+              <label>Cardholder Name</label>
+              <input type="text" id="cardHolderInput" placeholder="Name to appear on card" class="form-input"/>
+            </div>
+
+            <div style="display:flex;gap:0.75rem;padding-top:0.5rem">
+              <button class="form-save-btn" onclick="submitCardRequest()">💳 Submit Request</button>
+              <button onclick="toggleCardForm()" style="padding:0.85rem 1.5rem;background:transparent;color:var(--text-muted);border:1px solid var(--border-dim);border-radius:8px;cursor:pointer;font-family:inherit;font-size:0.9rem">Cancel</button>
+            </div>
+            <p style="font-size:0.75rem;color:var(--text-muted)">⚠ Physical cards are delivered after KYC verification. Virtual cards are available immediately.</p>
+          </div>
+        </div>
+
+        <!-- Cards Display — empty state or real cards -->
+        <div>
+          <div class="empty-state" id="cardEmptyState" style="background:var(--card-bg);border:1px solid var(--border-dim);border-radius:var(--radius)">
+            <div class="es-icon">💳</div>
+            <div class="es-title">No cards yet</div>
+            <div class="es-sub">Click "+ Request a Card" above to get your Atlas Visa or Mastercard.</div>
+          </div>
+          <!-- Card visuals rendered here by JS -->
+          <div id="cardGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.5rem"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══ INVESTMENTS PANEL ═════════════════════════ -->
+    <div class="content-panel" id="panel-investments">
+      <div class="stats-grid" style="grid-template-columns:repeat(2,1fr);max-width:600px">
+        <div class="stat-card"><div class="sc-header"><div class="sc-label">Active Investments</div><div class="sc-icon">📈</div></div><div class="sc-value">₵0.00</div><div class="sc-sub">No active plans</div></div>
+        <div class="stat-card"><div class="sc-header"><div class="sc-label">Total Returns</div><div class="sc-icon">💵</div></div><div class="sc-value">₵0.00</div><div class="sc-sub">No returns yet</div></div>
+      </div>
+      <div class="panel-card" style="max-width:700px">
+        <div class="panel-header"><div class="panel-title">Available Investment Plans</div><span style="font-size:0.75rem;color:var(--text-muted)">Activate after depositing funds</span></div>
+        <div style="padding:1.5rem;display:flex;flex-direction:column;gap:1rem">
+          <div class="plan-card"><div><div style="font-size:0.9rem;font-weight:500;margin-bottom:0.3rem">Starter Plan · 8–12% APY</div><div style="font-size:0.78rem;color:var(--text-muted)">Minimum deposit: ₵500</div></div><div style="display:flex;align-items:center;gap:0.75rem"><div class="plan-locked-badge">🔒 Locked</div><button style="padding:0.4rem 0.9rem;background:var(--gold-dim);border:1px solid var(--border);border-radius:6px;color:var(--gold);font-size:0.78rem;cursor:pointer;font-family:inherit">Learn More</button></div></div>
+          <div class="plan-card"><div><div style="font-size:0.9rem;font-weight:500;margin-bottom:0.3rem">Growth Plan · 14–20% APY</div><div style="font-size:0.78rem;color:var(--text-muted)">Minimum deposit: ₵10,000</div></div><div style="display:flex;align-items:center;gap:0.75rem"><div class="plan-locked-badge">🔒 Locked</div><button style="padding:0.4rem 0.9rem;background:var(--gold-dim);border:1px solid var(--border);border-radius:6px;color:var(--gold);font-size:0.78rem;cursor:pointer;font-family:inherit">Learn More</button></div></div>
+          <div class="plan-card"><div><div style="font-size:0.9rem;font-weight:500;margin-bottom:0.3rem">Premium Plan · 22–35% APY</div><div style="font-size:0.78rem;color:var(--text-muted)">Minimum deposit: ₵100,000</div></div><div style="display:flex;align-items:center;gap:0.75rem"><div class="plan-locked-badge">🔒 Locked</div><button style="padding:0.4rem 0.9rem;background:var(--gold-dim);border:1px solid var(--border);border-radius:6px;color:var(--gold);font-size:0.78rem;cursor:pointer;font-family:inherit">Learn More</button></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ KYC PANEL ═════════════════════════════════ -->
+    <div class="content-panel" id="panel-kyc">
+      <div style="max-width:640px">
+
+        <!-- Status overview card -->
+        <div class="panel-card" style="margin-bottom:1.5rem">
+          <div style="padding:1.5rem;display:flex;align-items:center;gap:1.5rem">
+            <div style="font-size:2.5rem">🪪</div>
+            <div style="flex:1">
+              <div style="font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:400;margin-bottom:0.4rem">Identity Verification</div>
+              <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.75rem">Complete KYC to unlock full investment access and higher transaction limits.</div>
+              <span class="kyc-badge not-started" id="kycStatusBadge">⚠ Not Started</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wizard card — shown after "Begin" -->
+        <div class="panel-card" id="kycWizardCard" style="display:none">
+          <div class="panel-header">
+            <div class="panel-title" id="kycWizardTitle">Step 1 — Personal Details</div>
+            <button class="panel-action" onclick="kycCancel()">✕ Cancel</button>
+          </div>
+          <div style="padding:1.5rem">
+
+            <!-- Progress steps -->
+            <div class="kyc-wizard-steps">
+              <div class="kyc-wstep active" id="kwStep1"><div class="kyc-wstep-num">1</div><br/>Personal</div>
+              <div class="kyc-wstep" id="kwStep2"><div class="kyc-wstep-num">2</div><br/>Gov't ID</div>
+              <div class="kyc-wstep" id="kwStep3"><div class="kyc-wstep-num">3</div><br/>Address</div>
+              <div class="kyc-wstep" id="kwStep4"><div class="kyc-wstep-num">4</div><br/>Review</div>
+            </div>
+
+            <!-- ── SLIDE 1: Personal Details ── -->
+            <div class="kyc-slide active" id="kycSlide1">
+              <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:1.2rem">Confirm your personal details. These must match your government-issued ID exactly.</p>
+              <div style="display:flex;flex-direction:column;gap:1rem">
+                <div class="form-row">
+                  <div class="form-group"><label>First Name</label><input type="text" id="kycFirstName" class="form-input" placeholder="As on your ID"/></div>
+                  <div class="form-group"><label>Last Name</label><input type="text" id="kycLastName" class="form-input" placeholder="As on your ID"/></div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group"><label>Date of Birth</label><input type="date" id="kycDob" class="form-input"/></div>
+                  <div class="form-group"><label>Nationality</label>
+                    <select id="kycNationality" class="form-input">
+                      <option value="">Select nationality…</option>
+                      <option>Ghanaian</option><option>Nigerian</option><option>Kenyan</option>
+                      <option>South African</option><option>British</option><option>American</option><option>Other</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group"><label>Phone Number</label><input type="tel" id="kycPhone" class="form-input" placeholder="+233 20 000 0000"/></div>
+                  <div class="form-group"><label>Email Address</label><input type="email" id="kycEmail" class="form-input" placeholder="you@email.com"/></div>
+                </div>
+              </div>
+              <div class="kyc-nav-btns">
+                <button class="kyc-next-btn" onclick="kycNext(1)">Continue → Government ID</button>
+              </div>
+            </div>
+
+            <!-- ── SLIDE 2: Government ID ── -->
+            <div class="kyc-slide" id="kycSlide2">
+              <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:1.2rem">Upload a clear, legible copy of one government-issued photo ID. Accepted: Passport, National ID Card, or Driver's Licence.</p>
+              <div style="display:flex;flex-direction:column;gap:1rem">
+                <div class="form-group">
+                  <label>ID Type</label>
+                  <select id="kycIdType" class="form-input">
+                    <option value="">Select ID type…</option>
+                    <option>Passport</option>
+                    <option>National ID Card</option>
+                    <option>Driver's Licence</option>
+                    <option>Voter's ID</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>ID Number</label>
+                  <input type="text" id="kycIdNumber" class="form-input" placeholder="e.g. GHA-000000000-0"/>
+                </div>
+                <div class="form-group">
+                  <label>Upload Front of ID</label>
+                  <div class="kyc-upload-box" id="kycIdFrontBox" onclick="document.getElementById('kycIdFrontFile').click()">
+                    <input type="file" id="kycIdFrontFile" accept="image/*,.pdf" onchange="kycHandleUpload('kycIdFrontFile','kycIdFrontBox','kycIdFrontName','kycIdFrontData')"/>
+                    <div class="kyc-upload-icon">📄</div>
+                    <div style="font-size:0.85rem;color:var(--text-muted)">Click to upload front of ID</div>
+                    <div class="kyc-upload-name" id="kycIdFrontName">JPG, PNG or PDF · Max 5MB</div>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Upload Back of ID <span style="color:var(--text-muted);font-size:0.72rem">(if applicable)</span></label>
+                  <div class="kyc-upload-box" id="kycIdBackBox" onclick="document.getElementById('kycIdBackFile').click()">
+                    <input type="file" id="kycIdBackFile" accept="image/*,.pdf" onchange="kycHandleUpload('kycIdBackFile','kycIdBackBox','kycIdBackName','kycIdBackData')"/>
+                    <div class="kyc-upload-icon">📄</div>
+                    <div style="font-size:0.85rem;color:var(--text-muted)">Click to upload back of ID</div>
+                    <div class="kyc-upload-name" id="kycIdBackName">JPG, PNG or PDF · Max 5MB · Optional</div>
+                  </div>
+                </div>
+              </div>
+              <div class="kyc-nav-btns">
+                <button class="kyc-back-btn" onclick="kycBack(2)">← Back</button>
+                <button class="kyc-next-btn" onclick="kycNext(2)">Continue → Proof of Address</button>
+              </div>
+            </div>
+
+            <!-- ── SLIDE 3: Proof of Address ── -->
+            <div class="kyc-slide" id="kycSlide3">
+              <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:1.2rem">Upload a document that confirms your residential address — issued within the last 3 months. Accepted: utility bill, bank statement, or official letter.</p>
+              <div style="display:flex;flex-direction:column;gap:1rem">
+                <div class="form-group">
+                  <label>Document Type</label>
+                  <select id="kycAddressDocType" class="form-input">
+                    <option value="">Select document type…</option>
+                    <option>Utility Bill (Water, Electricity, Gas)</option>
+                    <option>Bank Statement</option>
+                    <option>Official Government Letter</option>
+                    <option>Tenancy Agreement</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Residential Address on Document</label>
+                  <input type="text" id="kycAddressText" class="form-input" placeholder="Full address as it appears on document"/>
+                </div>
+                <div class="form-group">
+                  <label>Upload Proof of Address Document</label>
+                  <div class="kyc-upload-box" id="kycAddressBox" onclick="document.getElementById('kycAddressFile').click()">
+                    <input type="file" id="kycAddressFile" accept="image/*,.pdf" onchange="kycHandleUpload('kycAddressFile','kycAddressBox','kycAddressName','kycAddressData')"/>
+                    <div class="kyc-upload-icon">🏠</div>
+                    <div style="font-size:0.85rem;color:var(--text-muted)">Click to upload address document</div>
+                    <div class="kyc-upload-name" id="kycAddressName">JPG, PNG or PDF · Max 5MB</div>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Upload Selfie with ID <span style="color:var(--text-muted);font-size:0.72rem">(optional but speeds up verification)</span></label>
+                  <div class="kyc-upload-box" id="kycSelfieBox" onclick="document.getElementById('kycSelfieFile').click()">
+                    <input type="file" id="kycSelfieFile" accept="image/*" onchange="kycHandleUpload('kycSelfieFile','kycSelfieBox','kycSelfieName','kycSelfieData')"/>
+                    <div class="kyc-upload-icon">🤳</div>
+                    <div style="font-size:0.85rem;color:var(--text-muted)">Click to upload selfie holding your ID</div>
+                    <div class="kyc-upload-name" id="kycSelfieName">JPG or PNG · Max 5MB</div>
+                  </div>
+                </div>
+              </div>
+              <div class="kyc-nav-btns">
+                <button class="kyc-back-btn" onclick="kycBack(3)">← Back</button>
+                <button class="kyc-next-btn" onclick="kycNext(3)">Continue → Review & Submit</button>
+              </div>
+            </div>
+
+            <!-- ── SLIDE 4: Review & Submit ── -->
+            <div class="kyc-slide" id="kycSlide4">
+              <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:1.2rem">Please review your information before submitting. Our compliance team will verify your documents within 1–3 business days.</p>
+              <div style="display:flex;flex-direction:column;gap:0.75rem;margin-bottom:1.5rem" id="kycReviewBlock">
+                <!-- Populated by JS -->
+              </div>
+              <div style="background:var(--gold-dim);border:1px solid var(--border);border-radius:8px;padding:1rem;font-size:0.8rem;color:var(--text-muted);line-height:1.6;margin-bottom:1rem">
+                🔒 By submitting, you confirm that all information and documents provided are authentic and belong to you. False submissions may result in account suspension.
+              </div>
+              <div class="kyc-nav-btns">
+                <button class="kyc-back-btn" onclick="kycBack(4)">← Back</button>
+                <button class="kyc-next-btn" id="kycSubmitBtn" onclick="kycSubmit()">✅ Submit for Verification</button>
+              </div>
+            </div>
+
+            <!-- ── SLIDE 5: Success ── -->
+            <div class="kyc-slide" id="kycSlide5">
+              <div style="text-align:center;padding:1rem 0">
+                <div style="font-size:4rem;margin-bottom:1rem">✅</div>
+                <h3 style="font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:400;margin-bottom:0.75rem">Submitted Successfully!</h3>
+                <p style="font-size:0.88rem;color:var(--text-muted);line-height:1.6;max-width:420px;margin:0 auto 1.5rem">Your KYC documents have been submitted and are under review. You'll be notified once verification is complete — typically within 1–3 business days.</p>
+                <span class="kyc-badge pending">⏳ Under Review</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Checklist / status when NOT in wizard -->
+        <div class="panel-card" id="kycStatusCard">
+          <div class="panel-header"><div class="panel-title">Verification Checklist</div></div>
+          <div style="padding:1.5rem;display:flex;flex-direction:column;gap:0.85rem" id="kycChecklist">
+            <div class="kyc-step" id="kycCheck1">
+              <div class="kyc-step-icon pending" id="kycCheck1Icon">1</div>
+              <div><div style="font-size:0.88rem;font-weight:500">Personal Details</div><div style="font-size:0.75rem;color:var(--text-muted)" id="kycCheck1Sub">Not submitted</div></div>
+            </div>
+            <div class="kyc-step" id="kycCheck2">
+              <div class="kyc-step-icon pending" id="kycCheck2Icon">2</div>
+              <div><div style="font-size:0.88rem;font-weight:500">Government ID</div><div style="font-size:0.75rem;color:var(--text-muted)" id="kycCheck2Sub">Not uploaded</div></div>
+            </div>
+            <div class="kyc-step" id="kycCheck3">
+              <div class="kyc-step-icon pending" id="kycCheck3Icon">3</div>
+              <div><div style="font-size:0.88rem;font-weight:500">Proof of Address</div><div style="font-size:0.75rem;color:var(--text-muted)" id="kycCheck3Sub">Not uploaded</div></div>
+            </div>
+          </div>
+          <div style="padding:0 1.5rem 1.5rem">
+            <button class="form-save-btn" style="width:100%;text-align:center" id="kycBeginBtn" onclick="kycBegin()">Begin Verification →</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══ PROFILE PANEL ═════════════════════════════ -->
+    <div class="content-panel" id="panel-profile">
+      <div style="display:grid;grid-template-columns:1fr 1.1fr;gap:1.5rem;max-width:960px;align-items:start">
+
+        <!-- LEFT: Profile Summary Card — like dashboard.html -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div class="panel-title">Profile Summary</div>
+            <span style="font-size:0.78rem;color:var(--text-muted)" id="profileSaveStatus"></span>
+          </div>
+          <div style="padding:1.5rem">
+
+            <!-- Avatar + Name block -->
+            <div style="display:flex;align-items:center;gap:1.2rem;margin-bottom:1.5rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border-dim)">
+              <div class="profile-avatar-large" id="profileAvatarDisplay" onclick="document.getElementById('avatarInput').click()">
+                <span id="profileAvatarEmoji">👤</span>
+                <img id="profileAvatarImg" src="" alt="" style="display:none"/>
+                <div class="avatar-overlay">📷</div>
+              </div>
+              <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="handleAvatarUpload(event)"/>
+              <div>
+                <div style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:400" id="previewName">Your Name</div>
+                <div style="font-size:0.82rem;color:var(--text-muted);margin-top:0.2rem" id="previewRole">Atlas Investor</div>
+                <button class="avatar-upload-btn" style="margin-top:0.6rem" onclick="document.getElementById('avatarInput').click()">📷 Change Photo</button>
+              </div>
+            </div>
+
+            <!-- Info grid — shows saved details like dashboard.html -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+              <div>
+                <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:0.3rem">Email</div>
+                <div style="font-size:0.88rem" id="previewEmail">—</div>
+              </div>
+              <div>
+                <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:0.3rem">Phone</div>
+                <div style="font-size:0.88rem" id="previewPhone">—</div>
+              </div>
+              <div>
+                <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:0.3rem">Date of Birth</div>
+                <div style="font-size:0.88rem" id="previewDob">—</div>
+              </div>
+              <div>
+                <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:0.3rem">Gender</div>
+                <div style="font-size:0.88rem" id="previewGender">—</div>
+              </div>
+              <div>
+                <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:0.3rem">City</div>
+                <div style="font-size:0.88rem" id="previewCity">—</div>
+              </div>
+              <div>
+                <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:0.3rem">Country</div>
+                <div style="font-size:0.88rem" id="previewCountry">—</div>
+              </div>
+              <div style="grid-column:1/-1">
+                <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:0.3rem">Home Address</div>
+                <div style="font-size:0.88rem" id="previewAddress">—</div>
+              </div>
+              <div>
+                <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:0.3rem">Account Type</div>
+                <div style="font-size:0.88rem;color:var(--gold)" id="previewAccountType">—</div>
+              </div>
+              <div>
+                <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:0.3rem">KYC Status</div>
+                <div style="font-size:0.88rem;color:var(--gold)" id="profileKycStatus">⚠ Not Started</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Edit Form -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div class="panel-title">Edit Profile</div>
+          </div>
+          <div class="profile-form">
+            <div class="form-row">
+              <div class="form-group"><label>First Name</label><input type="text" id="fieldFirstName" placeholder="e.g. Kofi" class="form-input"/></div>
+              <div class="form-group"><label>Last Name</label><input type="text" id="fieldLastName" placeholder="e.g. Mensah" class="form-input"/></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Email Address</label><input type="email" id="fieldEmail" placeholder="e.g. kofi@email.com" class="form-input"/></div>
+              <div class="form-group"><label>Phone Number</label><input type="tel" id="fieldPhone" placeholder="e.g. +233 20 000 0000" class="form-input"/></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Date of Birth</label><input type="date" id="fieldDob" class="form-input"/></div>
+              <div class="form-group"><label>Gender</label>
+                <select id="fieldGender" class="form-input">
+                  <option value="">Select gender</option>
+                  <option>Male</option><option>Female</option><option>Prefer not to say</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group"><label>Home Address</label><input type="text" id="fieldAddress" placeholder="e.g. 12 Independence Ave, Accra" class="form-input"/></div>
+            <div class="form-row">
+              <div class="form-group"><label>City</label><input type="text" id="fieldCity" placeholder="e.g. Accra" class="form-input"/></div>
+              <div class="form-group"><label>Country</label>
+                <select id="fieldCountry" class="form-input">
+                  <option value="">Select country</option>
+                  <option>Ghana</option><option>Nigeria</option><option>Kenya</option>
+                  <option>South Africa</option><option>United Kingdom</option>
+                  <option>United States</option><option>Other</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group"><label>Account Type / Investment Goal</label>
+              <select id="fieldAccountType" class="form-input">
+                <option value="">Select your goal</option>
+                <option>Starter Investor</option><option>Growth Investor</option><option>Premium Investor</option>
+              </select>
+            </div>
+            <div style="border-top:1px solid var(--border-dim);padding-top:1rem">
+              <button class="form-save-btn" id="saveProfileBtn" onclick="saveProfile()">💾 Save Profile</button>
+            </div>
+            <p style="font-size:0.75rem;color:var(--text-muted);line-height:1.6">
+              🔒 Your details are saved to the MySQL database. The summary card on the left updates instantly when you save.
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script>
+<script>
+  const supabase = window.supabase.createClient(
+    'https://xnpdrvdpbiumqwojwgaf.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhucGRydmRwYml1bXF3b2p3Z2FmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYyODI0MTQsImV4cCI6MjA5MTg1ODQxNH0.Ds3dwsYl3acEFRnm_ohGwaSGUp4cUtYkE4w4nhl_z_U'
+  );
+  const API   = 'http://localhost:5000/api';
+  const token = localStorage.getItem('atlasToken');
+
+  // ── AUTH CHECK ──────────────────────────────────────
+  supabase.auth.getSession().then(({ data: { session } }) => {
+    if (!session) { window.location.href = 'login.html'; }
+  });
+
+  // ── THEME TOGGLE ────────────────────────────────────
+  function toggleTheme() {
+    const html     = document.documentElement;
+    const isDark   = html.getAttribute('data-theme') === 'dark';
+    const newTheme = isDark ? 'light' : 'dark';
+    html.setAttribute('data-theme', newTheme);
+    localStorage.setItem('atlasTheme', newTheme);
+    document.getElementById('toggleIcon').textContent  = isDark ? '🌙' : '☀️';
+    document.getElementById('toggleLabel').textContent = isDark ? 'Dark' : 'Light';
+  }
+  (function applyTheme() {
+    const saved = localStorage.getItem('atlasTheme') || 'dark';
+    document.documentElement.setAttribute('data-theme', saved);
+    document.getElementById('toggleIcon').textContent  = saved === 'dark' ? '☀️' : '🌙';
+    document.getElementById('toggleLabel').textContent = saved === 'dark' ? 'Light' : 'Dark';
+  })();
+
+  // ── DATE ────────────────────────────────────────────
+  document.getElementById('pageDate').textContent =
+    new Date().toLocaleDateString('en-US', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+
+  // ── PANEL SWITCHING ─────────────────────────────────
+  const navItems  = document.querySelectorAll('.nav-item[data-panel]');
+  const panels    = document.querySelectorAll('.content-panel');
+  const pageTitle = document.getElementById('pageTitle');
+  const titles    = { dashboard:'Dashboard', wallet:'My Wallet', transactions:'Transactions', banks:'Bank Accounts', cards:'My Cards', investments:'Investments', kyc:'KYC Verification', profile:'My Profile' };
+
+  function switchPanel(id) {
+    navItems.forEach(n => n.classList.remove('active'));
+    panels.forEach(p => p.classList.remove('active'));
+    const panel = document.getElementById('panel-' + id);
+    const nav   = document.querySelector('.nav-item[data-panel="' + id + '"]');
+    if (panel) panel.classList.add('active');
+    if (nav)   nav.classList.add('active');
+    if (titles[id]) pageTitle.textContent = titles[id];
+    window.scrollTo(0, 0);
+  }
+  navItems.forEach(n => n.addEventListener('click', () => switchPanel(n.dataset.panel)));
+
+  // ── PERIOD BUTTONS ──────────────────────────────────
+  document.querySelectorAll('.period-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      this.closest('.chart-period-btns').querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+
+  // ── LOGOUT ──────────────────────────────────────────
+  // ✅ FIXED: Proper logout — clears token and redirects
+  function logout() {
+    // Only remove the token — keep atlasUser, atlasBanks, atlasCards
+    // so everything reloads correctly when the user logs back in
+    localStorage.removeItem('atlasToken');
+    window.location.href = 'login.html';
+  }
+
+  // ── TOAST ───────────────────────────────────────────
+  function showToast(msg, isError = false) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.className   = 'toast' + (isError ? ' error' : '');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3500);
+  }
+
+  // ── AVATAR ──────────────────────────────────────────
+  function handleAvatarUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => applyAvatarEverywhere(ev.target.result);
+    reader.readAsDataURL(file);
+  }
+
+  function applyAvatarEverywhere(dataUrl) {
+    if (!dataUrl) return;
+    // Sidebar avatar
+    document.getElementById('sidebarAvatar').innerHTML = '<img src="' + dataUrl + '" alt="avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>';
+    // Profile large avatar
+    document.getElementById('profileAvatarEmoji').style.display = 'none';
+    const img = document.getElementById('profileAvatarImg');
+    img.src = dataUrl; img.style.display = 'block';
+    // Dashboard identity banner avatar
+    document.getElementById('dashAvatarBig').innerHTML = '<img src="' + dataUrl + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>';
+    // Persist avatar in localStorage so it survives page refresh
+    try {
+      const cached = JSON.parse(localStorage.getItem('atlasUser') || '{}');
+      cached.avatar = dataUrl;
+      localStorage.setItem('atlasUser', JSON.stringify(cached));
+    } catch(e) {}
+  }
+
+  // ── APPLY PROFILE TO UI ──────────────────────────────
+  // Updates EVERY part of the dashboard when profile is saved or loaded
+  function applyProfileToUI(p) {
+    const fn          = p.first_name    || p.firstName   || '';
+    const ln          = p.last_name     || p.lastName    || '';
+    const fullName    = (fn + ' ' + ln).trim() || 'Guest User';
+    const email       = p.email         || '—';
+    const phone       = p.phone         || '—';
+    const dob         = p.dob           || p.date_of_birth || '—';
+    const gender      = p.gender        || '—';
+    const address     = p.address       || '—';
+    const city        = p.city          || '—';
+    const country     = p.country       || '—';
+    const accountType = p.account_type  || p.accountType  || '—';
+    const role        = accountType !== '—' ? accountType : 'Atlas Investor';
+    const avatar      = p.profile_photo || p.avatar       || null;
+
+    // ── Topbar greeting
+    document.getElementById('topbarName').textContent = fn || 'Guest';
+
+    // ── Sidebar name + role
+    document.getElementById('sidebarName').textContent = fullName;
+    document.getElementById('sidebarRole').textContent = role;
+
+    // ── Profile summary card (left column) — all fields
+    document.getElementById('previewName').textContent        = fullName;
+    document.getElementById('previewRole').textContent        = role;
+    document.getElementById('previewEmail').textContent       = email;
+    document.getElementById('previewPhone').textContent       = phone;
+    document.getElementById('previewDob').textContent         = dob;
+    document.getElementById('previewGender').textContent      = gender;
+    document.getElementById('previewAddress').textContent     = address;
+    document.getElementById('previewCity').textContent        = city;
+    document.getElementById('previewCountry').textContent     = country;
+    document.getElementById('previewAccountType').textContent = accountType;
+
+    // ── Dashboard identity banner
+    if (fn || ln) {
+      document.getElementById('setupBanner').style.display  = 'none';
+      document.getElementById('identityCard').style.display = 'flex';
+      document.getElementById('dashFullName').textContent   = fullName;
+      document.getElementById('dashEmail').textContent      = email;
+      document.getElementById('dashPhone').textContent      = phone;
+    }
+
+    // ── KYC panel email
+    if (p.email) document.getElementById('kycEmail').textContent = p.email;
+
+    // ── Avatar / initials
+    if (avatar) {
+      applyAvatarEverywhere(avatar);
+    } else if (fn) {
+      const initials = (fn[0] + (ln ? ln[0] : '')).toUpperCase();
+      document.getElementById('sidebarAvatar').textContent     = initials;
+      document.getElementById('profileAvatarEmoji').textContent = initials;
+      document.getElementById('profileAvatarEmoji').style.display = 'block';
+    }
+  }
+
+  // ── POPULATE FORM ────────────────────────────────────
+  // Fills all edit form fields AND updates the summary card
+  function populateForm(p) {
+    const s = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+    s('fieldFirstName',   p.first_name   || p.firstName);
+    s('fieldLastName',    p.last_name    || p.lastName);
+    s('fieldEmail',       p.email);
+    s('fieldPhone',       p.phone);
+    s('fieldDob',         p.dob          || p.date_of_birth);
+    s('fieldGender',      p.gender);
+    s('fieldAddress',     p.address);
+    s('fieldCity',        p.city);
+    s('fieldCountry',     p.country);
+    s('fieldAccountType', p.account_type || p.accountType);
+    if (p.profile_photo || p.avatar) applyAvatarEverywhere(p.profile_photo || p.avatar);
+    // Also update the summary card immediately
+    applyProfileToUI(p);
+  }
+
+  // ── LIVE PREVIEW — updates summary card as user types ───────────────────
+  document.getElementById('fieldFirstName').addEventListener('input',   livePreview);
+  document.getElementById('fieldLastName').addEventListener('input',    livePreview);
+  document.getElementById('fieldEmail').addEventListener('input',       livePreview);
+  document.getElementById('fieldPhone').addEventListener('input',       livePreview);
+  document.getElementById('fieldDob').addEventListener('change',        livePreview);
+  document.getElementById('fieldGender').addEventListener('change',     livePreview);
+  document.getElementById('fieldAddress').addEventListener('input',     livePreview);
+  document.getElementById('fieldCity').addEventListener('input',        livePreview);
+  document.getElementById('fieldCountry').addEventListener('change',    livePreview);
+  document.getElementById('fieldAccountType').addEventListener('change',livePreview);
+
+  function livePreview() {
+    const fn          = document.getElementById('fieldFirstName').value.trim();
+    const ln          = document.getElementById('fieldLastName').value.trim();
+    const fullName    = (fn + ' ' + ln).trim() || 'Your Name';
+    const email       = document.getElementById('fieldEmail').value.trim()       || '—';
+    const phone       = document.getElementById('fieldPhone').value.trim()       || '—';
+    const dob         = document.getElementById('fieldDob').value                || '—';
+    const gender      = document.getElementById('fieldGender').value             || '—';
+    const address     = document.getElementById('fieldAddress').value.trim()     || '—';
+    const city        = document.getElementById('fieldCity').value.trim()        || '—';
+    const country     = document.getElementById('fieldCountry').value            || '—';
+    const accountType = document.getElementById('fieldAccountType').value        || '—';
+    const role        = accountType !== '—' ? accountType : 'Atlas Investor';
+
+    document.getElementById('previewName').textContent        = fullName;
+    document.getElementById('previewRole').textContent        = role;
+    document.getElementById('previewEmail').textContent       = email;
+    document.getElementById('previewPhone').textContent       = phone;
+    document.getElementById('previewDob').textContent         = dob;
+    document.getElementById('previewGender').textContent      = gender;
+    document.getElementById('previewAddress').textContent     = address;
+    document.getElementById('previewCity').textContent        = city;
+    document.getElementById('previewCountry').textContent     = country;
+    document.getElementById('previewAccountType').textContent = accountType;
+
+    // Also update topbar and sidebar live
+    document.getElementById('topbarName').textContent  = fn || 'Guest';
+    document.getElementById('sidebarName').textContent = fullName;
+    document.getElementById('sidebarRole').textContent = role;
+  }
+
+
+  // ── SAVE PROFILE ─────────────────────────────────────
+  async function saveProfile() {
+    const btn        = document.getElementById('saveProfileBtn');
+    const statusText = document.getElementById('profileSaveStatus');
+
+    const firstName   = document.getElementById('fieldFirstName').value.trim();
+    const lastName    = document.getElementById('fieldLastName').value.trim();
+    const email       = document.getElementById('fieldEmail').value.trim();
+    const phone       = document.getElementById('fieldPhone').value.trim();
+    const dob         = document.getElementById('fieldDob').value;
+    const gender      = document.getElementById('fieldGender').value;
+    const address     = document.getElementById('fieldAddress').value.trim();
+    const city        = document.getElementById('fieldCity').value.trim();
+    const country     = document.getElementById('fieldCountry').value;
+    const accountType = document.getElementById('fieldAccountType').value;
+
+    if (!firstName && !lastName) {
+      showToast('Please enter at least your name before saving.', true);
+      return;
+    }
+
+    // Get avatar if already uploaded this session
+    const avatarImg = document.getElementById('profileAvatarImg');
+    const avatar    = avatarImg.style.display !== 'none' ? avatarImg.src : null;
+
+    const payload = { firstName, lastName, email, phone, dob, gender, address, city, country, accountType, avatar };
+
+    btn.textContent = '⌛ Saving...';
+    btn.disabled    = true;
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const userId = session?.user?.id;
+      const { error } = await supabase.from('users').update({
+        first_name: firstName, last_name: lastName, phone,
+        dob, gender, address, city, country, account_type: accountType
+      }).eq('id', userId);
+
+      if (!error) {
+        statusText.textContent = 'Saved to database ✓';
+        statusText.style.color = 'var(--green)';
+        localStorage.setItem('atlasUser', JSON.stringify(payload));
+        applyProfileToUI(payload);
+        showToast('✅ Profile saved successfully!');
+      } else {
+        showToast('Error saving profile. Try again.', true);
+      }
+    } catch (err) {
+      statusText.textContent = 'Saved locally';
+      statusText.style.color = 'var(--gold)';
+      localStorage.setItem('atlasUser', JSON.stringify(payload));
+      applyProfileToUI(payload);
+      showToast('⚠️ Saved locally.');
+    } finally {
+      btn.textContent = '💾 Save Profile';
+      btn.disabled    = false;
+    }
+  }
+
+
+// --- NEW: Load Bank and Card data from Database ---
+  // ══════════════════════════════════════════════════
+  // CARDS — Full Display System
+  // ══════════════════════════════════════════════════
+
+  let _selectedCardType    = '';
+  let _selectedCardNetwork = '';
+
+  // Toggle the request card form open or closed
+  function toggleCardForm() {
+    const form     = document.getElementById('cardFormCard');
+    const isHidden = form.style.display === 'none';
+    form.style.display = isHidden ? 'block' : 'none';
+
+    if (isHidden) {
+      // Reset selections
+      _selectedCardType    = '';
+      _selectedCardNetwork = '';
+      document.querySelectorAll('input[name="cardType"]').forEach(r => r.checked = false);
+      document.querySelectorAll('input[name="cardNetwork"]').forEach(r => r.checked = false);
+      resetCardTypeLabels();
+      resetCardNetworkLabels();
+
+      // Pre-fill cardholder name from saved profile (uppercase like on a real card)
+      try {
+        const u  = JSON.parse(localStorage.getItem('atlasUser') || '{}');
+        const fn = u.firstName || u.first_name || '';
+        const ln = u.lastName  || u.last_name  || '';
+        const fullName = (fn + ' ' + ln).trim().toUpperCase();
+        if (fullName) document.getElementById('cardHolderInput').value = fullName;
+      } catch(e) {}
+    }
+  }
+
+  // Visual highlight for selected card type
+  function selectCardType(type) {
+    _selectedCardType = type;
+    document.getElementById('r-physical').checked   = (type === 'Physical');
+    document.getElementById('r-virtual').checked    = (type === 'Virtual');
+    const activeStyle   = 'display:flex;align-items:center;gap:0.75rem;padding:1rem;border:1px solid var(--gold);border-radius:8px;cursor:pointer;transition:all 0.2s;background:var(--gold-dim)';
+    const inactiveStyle = 'display:flex;align-items:center;gap:0.75rem;padding:1rem;border:1px solid var(--border-dim);border-radius:8px;cursor:pointer;transition:all 0.2s';
+    document.getElementById('lbl-physical').setAttribute('style', type === 'Physical' ? activeStyle : inactiveStyle);
+    document.getElementById('lbl-virtual').setAttribute('style',  type === 'Virtual'  ? activeStyle : inactiveStyle);
+  }
+
+  // Visual highlight for selected card network
+  function selectCardNetwork(network) {
+    _selectedCardNetwork = network;
+    document.getElementById('r-visa').checked       = (network === 'Visa');
+    document.getElementById('r-mastercard').checked = (network === 'Mastercard');
+    const activeStyle   = 'display:flex;align-items:center;gap:0.75rem;padding:1rem;border:1px solid var(--gold);border-radius:8px;cursor:pointer;transition:all 0.2s;background:var(--gold-dim)';
+    const inactiveStyle = 'display:flex;align-items:center;gap:0.75rem;padding:1rem;border:1px solid var(--border-dim);border-radius:8px;cursor:pointer;transition:all 0.2s';
+    document.getElementById('lbl-visa').setAttribute('style',       network === 'Visa'       ? activeStyle : inactiveStyle);
+    document.getElementById('lbl-mastercard').setAttribute('style', network === 'Mastercard' ? activeStyle : inactiveStyle);
+  }
+
+  function resetCardTypeLabels() {
+    const s = 'display:flex;align-items:center;gap:0.75rem;padding:1rem;border:1px solid var(--border-dim);border-radius:8px;cursor:pointer;transition:all 0.2s';
+    document.getElementById('lbl-physical').setAttribute('style', s);
+    document.getElementById('lbl-virtual').setAttribute('style',  s);
+  }
+  function resetCardNetworkLabels() {
+    const s = 'display:flex;align-items:center;gap:0.75rem;padding:1rem;border:1px solid var(--border-dim);border-radius:8px;cursor:pointer;transition:all 0.2s';
+    document.getElementById('lbl-visa').setAttribute('style',       s);
+    document.getElementById('lbl-mastercard').setAttribute('style', s);
+  }
+
+  // Generate a random masked card number — last 4 digits random
+  function generateCardNumber() {
+    const last4 = Math.floor(1000 + Math.random() * 9000);
+    return '••••  ••••  ••••  ' + last4;
+  }
+
+  // Generate expiry — 3 years from now
+  function generateExpiry() {
+    const d  = new Date();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yy = String(d.getFullYear() + 3).slice(-2);
+    return mm + '/' + yy;
+  }
+
+  // Submit a card request
+  async function submitCardRequest() {
+    const cardType    = _selectedCardType;
+    const cardNetwork = _selectedCardNetwork;
+    const holderName  = document.getElementById('cardHolderInput').value.trim().toUpperCase();
+
+    if (!cardType)    { showToast('Please select a card type — Physical or Virtual.', true); return; }
+    if (!cardNetwork) { showToast('Please select a card network — Visa or Mastercard.', true); return; }
+    if (!holderName)  { showToast('Please enter the cardholder name.', true); return; }
+
+    const user       = JSON.parse(localStorage.getItem('atlasUser') || '{}');
+    const maskedNum  = generateCardNumber();
+    const expiry     = generateExpiry();
+
+    // Send to backend database
+    try {
+      await fetch('http://localhost:5000/api/cards/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: user.email, cardHolder: holderName
+        })
+      });
+    } catch(e) { /* backend offline — still save locally */ }
+
+    // Save to localStorage so card persists across logout/login
+    const cards = JSON.parse(localStorage.getItem('atlasCards') || '[]');
+    cards.push({
+      id:          Date.now(),
+      cardType,
+      cardNetwork,
+      holderName,
+      maskedNumber: maskedNum,
+      expiry,
+      status:      'Active'
+    });
+    localStorage.setItem('atlasCards', JSON.stringify(cards));
+
+    toggleCardForm();
+    renderCardGrid();
+
+    // Update the Active Cards stat on the dashboard
+    updateCardCount();
+
+    showToast('✅ Card request submitted successfully!');
+  }
+
+  // Remove a card
+  function removeCard(id) {
+    let cards = JSON.parse(localStorage.getItem('atlasCards') || '[]');
+    cards = cards.filter(c => c.id !== id);
+    localStorage.setItem('atlasCards', JSON.stringify(cards));
+    renderCardGrid();
+    updateCardCount();
+    showToast('Card removed.');
+  }
+
+  // Update the "Active Cards" stat card on the main dashboard panel
+  function updateCardCount() {
+    const cards = JSON.parse(localStorage.getItem('atlasCards') || '[]');
+    const countEl = document.querySelector('#panel-dashboard .stats-grid .stat-card:last-child .sc-value');
+    if (countEl) countEl.textContent = cards.length;
+  }
+
+  // Render all cards — exactly matching dashboard.html style
+  function renderCardGrid() {
+    const cards      = JSON.parse(localStorage.getItem('atlasCards') || '[]');
+    const emptyState = document.getElementById('cardEmptyState');
+    const grid       = document.getElementById('cardGrid');
+
+    if (cards.length === 0) {
+      emptyState.style.display = 'flex';
+      grid.innerHTML = '';
+      return;
+    }
+
+    emptyState.style.display = 'none';
+
+    let html = '';
+    cards.forEach(c => {
+      // Gradient and accent colour per network — exactly like dashboard.html
+      const isVisa       = c.cardNetwork === 'Visa';
+      const gradient     = isVisa
+        ? 'linear-gradient(135deg,#1e1e40,#2d2d60)'
+        : 'linear-gradient(135deg,#0d1f2d,#1a3040)';
+      const borderColor  = isVisa
+        ? 'rgba(196,155,83,0.3)'
+        : 'rgba(74,144,217,0.3)';
+      const networkLabel = 'ATLAS ' + c.cardNetwork.toUpperCase();
+      const typeLabel    = c.cardType === 'Virtual' ? '🌐 Virtual' : '💳 Physical';
+      const statusColor  = c.status === 'Active' ? '#6BBD7E' : '#c49b53';
+
+      html += `
+        <div style="background:${gradient};border:1px solid ${borderColor};border-radius:16px;padding:1.5rem;position:relative">
+          <!-- Network + Type row -->
+          <div style="display:flex;justify-content:space-between;margin-bottom:2rem;font-size:0.75rem;color:rgba(255,255,255,0.5)">
+            <span>${networkLabel}</span>
+            <span>${typeLabel}</span>
+          </div>
+          <!-- Masked card number -->
+          <div style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;letter-spacing:0.2em;margin-bottom:2rem;color:#fff">${c.maskedNumber}</div>
+          <!-- Cardholder / Expiry / Status row -->
+          <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:rgba(255,255,255,0.5)">
+            <div>
+              <div>CARDHOLDER</div>
+              <div style="color:#fff;margin-top:0.2rem">${c.holderName}</div>
+            </div>
+            <div>
+              <div>EXPIRES</div>
+              <div style="color:#fff;margin-top:0.2rem">${c.expiry}</div>
+            </div>
+            <div>
+              <div>STATUS</div>
+              <div style="color:${statusColor};margin-top:0.2rem;font-weight:600">${c.status}</div>
+            </div>
+          </div>
+          <!-- Remove button -->
+          <button onclick="removeCard(${c.id})" style="position:absolute;top:0.75rem;right:0.75rem;background:rgba(229,85,85,0.15);border:1px solid rgba(229,85,85,0.3);border-radius:5px;color:#e55555;font-size:0.7rem;padding:0.2rem 0.5rem;cursor:pointer;font-family:inherit">✕ Remove</button>
+        </div>`;
+    });
+
+    grid.innerHTML = html;
+  }
+
+  // Load cards from backend on page load, sync into localStorage
+  async function loadCardData() {
+    const user = JSON.parse(localStorage.getItem('atlasUser') || '{}');
+
+    // Always render whatever is in localStorage first (instant display)
+    renderCardGrid();
+    updateCardCount();
+
+    if (!user.email) return;
+
+    // Try to pull from backend and sync
+    try {
+      const res  = await fetch(`http://localhost:5000/api/cards/${user.email}`);
+      const data = await res.json();
+      if (data && data.card_number) {
+        const existing     = JSON.parse(localStorage.getItem('atlasCards') || '[]');
+        const alreadySaved = existing.find(c => c.maskedNumber && c.maskedNumber.includes(data.card_number.slice(-4)));
+        if (!alreadySaved) {
+          existing.push({
+            id:           Date.now(),
+            cardType:     'Virtual',
+            cardNetwork:  'Visa',
+            holderName:   (data.card_holder || '').toUpperCase(),
+            maskedNumber: '••••  ••••  ••••  ' + data.card_number.slice(-4),
+            expiry:       data.expiry || '12/29',
+            status:       'Active'
+          });
+          localStorage.setItem('atlasCards', JSON.stringify(existing));
+          renderCardGrid();
+          updateCardCount();
+        }
+      }
+    } catch(e) { /* backend offline — localStorage already rendered */ }
+  }
+
+  // ══════════════════════════════════════════════════
+  // BANK ACCOUNTS — Full Display System
+  // ══════════════════════════════════════════════════
+
+  // Toggle the Add Bank form open or closed
+  function toggleBankForm() {
+    const form = document.getElementById('bankFormCard');
+    const isHidden = form.style.display === 'none';
+    form.style.display = isHidden ? 'block' : 'none';
+
+    if (isHidden) {
+      // Clear fields when opening
+      document.getElementById('bankNameInput').value    = '';
+      document.getElementById('bankAccNumInput').value  = '';
+      document.getElementById('bankTypeInput').value    = '';
+      // Pre-fill holder name from saved profile
+      try {
+        const u  = JSON.parse(localStorage.getItem('atlasUser') || '{}');
+        const fn = u.firstName || u.first_name || '';
+        const ln = u.lastName  || u.last_name  || '';
+        const fullName = (fn + ' ' + ln).trim();
+        if (fullName) document.getElementById('bankHolderInput').value = fullName;
+      } catch(e) {}
+    }
+  }
+
+  // Save a bank account — sends to backend AND stores in localStorage
+  async function saveBankAccount() {
+    const bankName   = document.getElementById('bankNameInput').value.trim();
+    const accNumber  = document.getElementById('bankAccNumInput').value.trim();
+    const holderName = document.getElementById('bankHolderInput').value.trim();
+    const accType    = document.getElementById('bankTypeInput').value;
+
+    // Validate all fields
+    if (!bankName)   { showToast('Please select a bank name.', true); return; }
+    if (!accNumber)  { showToast('Please enter your account number.', true); return; }
+    if (accNumber.length < 8) { showToast('Account number must be at least 8 digits.', true); return; }
+    if (!holderName) { showToast('Please enter the account holder name.', true); return; }
+    if (!accType)    { showToast('Please select the account type.', true); return; }
+
+    const user = JSON.parse(localStorage.getItem('atlasUser') || '{}');
+
+    // Send to backend database
+    try {
+      await fetch('http://localhost:5000/api/bank/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: user.email, bankName, accountName: holderName, accountNumber: accNumber
+        })
+      });
+    } catch(e) { /* backend offline — still save locally */ }
+
+    // Save to localStorage so it shows even when backend is offline
+    const banks  = JSON.parse(localStorage.getItem('atlasBanks') || '[]');
+    const masked = '••' + accNumber.slice(-4);
+    banks.push({
+      id:         Date.now(),
+      bankName,
+      accNumber,
+      masked,
+      holderName,
+      accType,
+      isPrimary:  banks.length === 0   // First bank is Primary automatically
+    });
+    localStorage.setItem('atlasBanks', JSON.stringify(banks));
+
+    toggleBankForm();
+    renderBankCards();
+    showToast('✅ Bank account linked successfully!');
+  }
+
+  // Remove a bank account
+  function removeBank(id) {
+    let banks = JSON.parse(localStorage.getItem('atlasBanks') || '[]');
+    banks = banks.filter(b => b.id !== id);
+    // If removed bank was primary, make next one primary
+    if (banks.length > 0 && !banks.find(b => b.isPrimary)) {
+      banks[0].isPrimary = true;
+    }
+    localStorage.setItem('atlasBanks', JSON.stringify(banks));
+    renderBankCards();
+    showToast('Bank account removed.');
+  }
+
+  // Set a bank as Primary
+  function setBankPrimary(id) {
+    let banks = JSON.parse(localStorage.getItem('atlasBanks') || '[]');
+    banks.forEach(b => b.isPrimary = (b.id === id));
+    localStorage.setItem('atlasBanks', JSON.stringify(banks));
+    renderBankCards();
+    showToast('✅ Primary bank updated.');
+  }
+
+  // Render all bank cards — exactly like dashboard.html style
+  function renderBankCards() {
+    const banks      = JSON.parse(localStorage.getItem('atlasBanks') || '[]');
+    const emptyState = document.getElementById('bankEmptyState');
+    const cardsList  = document.getElementById('bankCardsList');
+    const badge      = document.getElementById('bankCountBadge');
+
+    if (banks.length === 0) {
+      emptyState.style.display = 'flex';
+      cardsList.innerHTML      = '';
+      if (badge) badge.textContent = '';
+      return;
+    }
+
+    emptyState.style.display = 'none';
+    if (badge) badge.textContent = banks.length + (banks.length === 1 ? ' account' : ' accounts');
+
+    // Alternate icon background colours like dashboard.html
+    const iconColors = [
+      'rgba(74,144,217,0.15)',
+      'rgba(107,189,126,0.15)',
+      'rgba(196,155,83,0.15)',
+      'rgba(229,85,85,0.12)'
+    ];
+
+    let html = '';
+    banks.forEach((b, idx) => {
+      const iconBg = iconColors[idx % iconColors.length];
+      html += `
+        <div style="display:flex;align-items:center;gap:1rem;padding:1rem;background:var(--dark-3);border:1px solid var(--border-dim);border-radius:10px;margin-bottom:0.75rem">
+          <div style="width:40px;height:40px;background:${iconBg};border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0">🏦</div>
+          <div style="flex:1">
+            <div style="font-size:0.88rem;color:var(--text);font-weight:500">${b.bankName}</div>
+            <div style="font-size:0.75rem;color:var(--text-muted)">Account ending ${b.masked} · ${b.accType}</div>
+            <div style="font-size:0.73rem;color:var(--text-muted);margin-top:0.15rem">${b.holderName}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.4rem">
+            ${b.isPrimary
+              ? '<span style="font-size:0.75rem;color:var(--green);font-weight:600">● Primary</span>'
+              : `<button onclick="setBankPrimary(${b.id})" style="font-size:0.72rem;padding:0.22rem 0.6rem;background:var(--gold-dim);border:1px solid var(--border);border-radius:5px;color:var(--gold);cursor:pointer;font-family:inherit;white-space:nowrap">Set Primary</button>`
+            }
+            <button onclick="removeBank(${b.id})" style="font-size:0.72rem;padding:0.22rem 0.6rem;background:rgba(229,85,85,0.1);border:1px solid rgba(229,85,85,0.25);border-radius:5px;color:var(--red);cursor:pointer;font-family:inherit">Remove</button>
+          </div>
+        </div>`;
+    });
+    cardsList.innerHTML = html;
+  }
+
+  // Load banks from backend on page load, fall back to localStorage
+  async function loadBankData() {
+    const user = JSON.parse(localStorage.getItem('atlasUser') || '{}');
+    if (!user.email) { renderBankCards(); return; }
+
+    try {
+      const res  = await fetch(`http://localhost:5000/api/bank/${user.email}`);
+      const data = await res.json();
+      // If backend returns data AND localStorage is empty, seed localStorage from backend
+      if (data && data.bank_name) {
+        const existing = JSON.parse(localStorage.getItem('atlasBanks') || '[]');
+        const alreadySaved = existing.find(b => b.accNumber === data.account_number);
+        if (!alreadySaved) {
+          const masked = '••' + String(data.account_number).slice(-4);
+          existing.push({
+            id:        Date.now(),
+            bankName:  data.bank_name,
+            accNumber: data.account_number,
+            masked,
+            holderName: data.account_name || '',
+            accType:   'Savings',
+            isPrimary: existing.length === 0
+          });
+          localStorage.setItem('atlasBanks', JSON.stringify(existing));
+        }
+      }
+    } catch(e) { /* backend offline — use localStorage only */ }
+
+    renderBankCards();
+  }
+
+  // ══════════════════════════════════════════════════
+  // KYC — Full Wizard System
+  // ══════════════════════════════════════════════════
+
+  // In-memory storage for uploaded file base64 data
+  const kycFileData = { kycIdFrontData:'', kycIdBackData:'', kycAddressData:'', kycSelfieData:'' };
+  let _kycCurrentStep = 1;
+
+  // Handle file upload — store base64 + update UI
+  function kycHandleUpload(inputId, boxId, nameId, dataKey) {
+    const file = document.getElementById(inputId).files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { showToast('File too large. Max 5MB.', true); return; }
+    const reader = new FileReader();
+    reader.onload = ev => {
+      kycFileData[dataKey] = ev.target.result;
+      document.getElementById(boxId).classList.add('uploaded');
+      document.getElementById(nameId).textContent = '✅ ' + file.name;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // Pre-fill slide 1 from saved profile
+  function kycPrefillFromProfile() {
+    try {
+      const u = JSON.parse(localStorage.getItem('atlasUser') || '{}');
+      const s = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+      s('kycFirstName', u.firstName || u.first_name || '');
+      s('kycLastName',  u.lastName  || u.last_name  || '');
+      s('kycPhone',     u.phone     || '');
+      s('kycEmail',     u.email     || '');
+      s('kycDob',       u.dob       || u.date_of_birth || '');
+    } catch(e) {}
+  }
+
+  function kycBegin() {
+    // Don't allow re-starting if already submitted
+    const saved = JSON.parse(localStorage.getItem('atlasKyc') || '{}');
+    if (saved.status === 'pending' || saved.status === 'verified') {
+      showToast('Your KYC has already been submitted.'); return;
+    }
+    document.getElementById('kycStatusCard').style.display  = 'none';
+    document.getElementById('kycWizardCard').style.display  = 'block';
+    _kycCurrentStep = 1;
+    kycGoToStep(1);
+    kycPrefillFromProfile();
+  }
+
+  function kycCancel() {
+    document.getElementById('kycStatusCard').style.display  = 'block';
+    document.getElementById('kycWizardCard').style.display  = 'none';
+  }
+
+  function kycGoToStep(n) {
+    _kycCurrentStep = n;
+    // Update slides
+    for (let i = 1; i <= 5; i++) {
+      const s = document.getElementById('kycSlide' + i);
+      if (s) s.classList.toggle('active', i === n);
+    }
+    // Update progress bar (only steps 1-4)
+    for (let i = 1; i <= 4; i++) {
+      const w = document.getElementById('kwStep' + i);
+      if (!w) continue;
+      w.classList.remove('active', 'completed');
+      if (i < n)      w.classList.add('completed');
+      else if (i === n) w.classList.add('active');
+    }
+    // Update wizard title
+    const titles = { 1:'Step 1 — Personal Details', 2:'Step 2 — Government ID', 3:'Step 3 — Proof of Address', 4:'Step 4 — Review & Submit', 5:'Submission Complete' };
+    document.getElementById('kycWizardTitle').textContent = titles[n] || '';
+  }
+
+  function kycNext(step) {
+    // Validation per step
+    if (step === 1) {
+      const fn = document.getElementById('kycFirstName').value.trim();
+      const ln = document.getElementById('kycLastName').value.trim();
+      const dob = document.getElementById('kycDob').value;
+      const nat = document.getElementById('kycNationality').value;
+      const ph  = document.getElementById('kycPhone').value.trim();
+      const em  = document.getElementById('kycEmail').value.trim();
+      if (!fn || !ln)  { showToast('Please enter your first and last name.', true); return; }
+      if (!dob)        { showToast('Please enter your date of birth.', true); return; }
+      if (!nat)        { showToast('Please select your nationality.', true); return; }
+      if (!ph)         { showToast('Please enter your phone number.', true); return; }
+      if (!em)         { showToast('Please enter your email address.', true); return; }
+    }
+    if (step === 2) {
+      const idType = document.getElementById('kycIdType').value;
+      const idNum  = document.getElementById('kycIdNumber').value.trim();
+      if (!idType)             { showToast('Please select your ID type.', true); return; }
+      if (!idNum)              { showToast('Please enter your ID number.', true); return; }
+      if (!kycFileData.kycIdFrontData) { showToast('Please upload the front of your ID.', true); return; }
+    }
+    if (step === 3) {
+      const docType = document.getElementById('kycAddressDocType').value;
+      const addr    = document.getElementById('kycAddressText').value.trim();
+      if (!docType)                  { showToast('Please select your address document type.', true); return; }
+      if (!addr)                     { showToast('Please enter the address as shown on your document.', true); return; }
+      if (!kycFileData.kycAddressData) { showToast('Please upload your proof of address document.', true); return; }
+      // Build review block before going to step 4
+      kycBuildReview();
+    }
+    kycGoToStep(step + 1);
+  }
+
+  function kycBack(step) { kycGoToStep(step - 1); }
+
+  function kycBuildReview() {
+    const rows = [
+      ['Full Name',         (document.getElementById('kycFirstName').value + ' ' + document.getElementById('kycLastName').value).trim()],
+      ['Date of Birth',     document.getElementById('kycDob').value],
+      ['Nationality',       document.getElementById('kycNationality').value],
+      ['Phone',             document.getElementById('kycPhone').value],
+      ['Email',             document.getElementById('kycEmail').value],
+      ['ID Type',           document.getElementById('kycIdType').value],
+      ['ID Number',         document.getElementById('kycIdNumber').value],
+      ['ID Front',          kycFileData.kycIdFrontData ? '✅ Uploaded' : '❌ Missing'],
+      ['ID Back',           kycFileData.kycIdBackData  ? '✅ Uploaded' : '— Not provided'],
+      ['Address Doc Type',  document.getElementById('kycAddressDocType').value],
+      ['Address',           document.getElementById('kycAddressText').value],
+      ['Address Doc',       kycFileData.kycAddressData ? '✅ Uploaded' : '❌ Missing'],
+      ['Selfie with ID',    kycFileData.kycSelfieData  ? '✅ Uploaded' : '— Not provided'],
+    ];
+    let html = '';
+    rows.forEach(([label, val]) => {
+      html += `<div style="display:flex;justify-content:space-between;padding:0.6rem 0;border-bottom:1px solid var(--border-dim);font-size:0.82rem">
+        <span style="color:var(--text-muted)">${label}</span>
+        <span style="color:var(--text);font-weight:500;text-align:right;max-width:60%">${val || '—'}</span>
+      </div>`;
+    });
+    document.getElementById('kycReviewBlock').innerHTML = html;
+  }
+
+  async function kycSubmit() {
+    const btn = document.getElementById('kycSubmitBtn');
+    btn.textContent = '⌛ Submitting…';
+    btn.disabled    = true;
+
+    const payload = {
+      firstName:    document.getElementById('kycFirstName').value.trim(),
+      lastName:     document.getElementById('kycLastName').value.trim(),
+      dob:          document.getElementById('kycDob').value,
+      nationality:  document.getElementById('kycNationality').value,
+      phone:        document.getElementById('kycPhone').value.trim(),
+      email:        document.getElementById('kycEmail').value.trim(),
+      idType:       document.getElementById('kycIdType').value,
+      idNumber:     document.getElementById('kycIdNumber').value.trim(),
+      addressDocType: document.getElementById('kycAddressDocType').value,
+      address:      document.getElementById('kycAddressText').value.trim(),
+      idFront:      kycFileData.kycIdFrontData,
+      idBack:       kycFileData.kycIdBackData,
+      addressDoc:   kycFileData.kycAddressData,
+      selfie:       kycFileData.kycSelfieData,
+    };
+
+    // Try backend first
+    try {
+      const res = await fetch(API + '/kyc/submit', {
+        method: 'POST',
+        headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + token },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('server');
+    } catch(e) {
+      // Backend offline — save locally
+    }
+
+    // Always save locally so UI reflects submission
+    payload.status      = 'pending';
+    payload.submittedAt = new Date().toISOString();
+    localStorage.setItem('atlasKyc', JSON.stringify(payload));
+
+    btn.textContent = '✅ Submit for Verification';
+    btn.disabled    = false;
+
+    // Move to success slide
+    kycGoToStep(5);
+
+    // Update all KYC status indicators across the UI immediately
+    kycUpdateStatusUI('pending');
+    showToast('✅ KYC submitted! Documents are under review.');
+
+    // After 3 seconds auto-close the wizard so the user sees the updated checklist
+    setTimeout(() => {
+      document.getElementById('kycWizardCard').style.display = 'none';
+      document.getElementById('kycStatusCard').style.display = 'block';
+    }, 3000);
+  }
+
+  function kycUpdateStatusUI(status) {
+    // Normalise backend underscore variant → hyphen so logic below works uniformly
+    if (status === 'not_started') status = 'not-started';
+
+    const isVerified  = status === 'verified';
+    const isPending   = status === 'pending';
+    const isSubmitted = isPending || isVerified; // both mean docs are in
+
+    // ── Status badge in KYC panel header
+    const badge = document.getElementById('kycStatusBadge');
+    if (badge) {
+      badge.className   = 'kyc-badge ' + (isVerified ? 'verified' : isPending ? 'pending' : 'not-started');
+      badge.textContent = isVerified ? '✅ Verified' : isPending ? '✅ Submitted — Under Review' : '⚠ Not Started';
+    }
+
+    // ── Profile panel KYC status
+    const profileKyc = document.getElementById('profileKycStatus');
+    if (profileKyc) {
+      if (isVerified)      { profileKyc.style.color = 'var(--green)'; profileKyc.textContent = '✅ Verified'; }
+      else if (isPending)  { profileKyc.style.color = 'var(--green)'; profileKyc.textContent = '✅ Submitted — Under Review'; }
+      else                 { profileKyc.style.color = 'var(--gold)';  profileKyc.textContent = '⚠ Not Started'; }
+    }
+
+    // ── Dashboard banner KYC button
+    const dashBtn = document.getElementById('dashKycBtn');
+    if (dashBtn) {
+      if (isVerified)     { dashBtn.textContent = '✅ KYC Verified';   dashBtn.style.background = 'var(--green)'; }
+      else if (isPending) { dashBtn.textContent = '✅ KYC Submitted';  dashBtn.style.background = '#4a7c5f'; }
+      else                { dashBtn.textContent = 'Begin KYC →';       dashBtn.style.background = ''; }
+      dashBtn.style.color = isSubmitted ? '#fff' : '';
+    }
+
+    // ── Checklist — tick all steps when submitted or verified
+    if (isSubmitted) {
+      [1, 2, 3].forEach(i => {
+        const icon = document.getElementById('kycCheck' + i + 'Icon');
+        const sub  = document.getElementById('kycCheck' + i + 'Sub');
+        if (icon) { icon.className = 'kyc-step-icon done'; icon.textContent = '✓'; }
+        if (sub)  sub.textContent  = isVerified ? '✅ Verified' : '✅ Submitted';
+      });
+
+      // Replace "Begin Verification" button with a status pill
+      const beginBtn = document.getElementById('kycBeginBtn');
+      if (beginBtn) {
+        beginBtn.disabled         = true;
+        beginBtn.style.background = isVerified ? 'var(--green)' : '#2a5c40';
+        beginBtn.style.color      = '#fff';
+        beginBtn.style.cursor     = 'default';
+        beginBtn.textContent      = isVerified
+          ? '✅ Identity Verified — No Further Action Needed'
+          : '✅ Documents Submitted ';
+      }
+    }
+  }
+
+  // Load KYC status from backend (fall back to localStorage) on page load
+  async function loadKycStatus() {
+    // Show locally-saved status instantly (no flash)
+    const cached = JSON.parse(localStorage.getItem('atlasKyc') || '{}');
+    if (cached.status) kycUpdateStatusUI(cached.status);
+
+    // Then try to get authoritative status from backend
+    try {
+      const res  = await fetch(API + '/kyc/status', {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const status = data.status || 'not_started';
+        // Sync backend truth back to localStorage
+        const local = JSON.parse(localStorage.getItem('atlasKyc') || '{}');
+        local.status = status;
+        localStorage.setItem('atlasKyc', JSON.stringify(local));
+        kycUpdateStatusUI(status);
+      }
+    } catch(e) { /* backend offline — cached status already shown */ }
+  }
+
+  // ══════════════════════════════════════════════════
+  // WALLET — Full Transaction System
+  // ══════════════════════════════════════════════════
+
+  let _walletSummary = null;   // cached summary from backend
+  let _allTxns       = [];     // all transactions for filter
+  let _receiverId    = null;   // confirmed receiver from lookup
+
+  // ── Wallet tab switcher ──────────────────────────
+  function switchWalletTab(tab) {
+    ['deposit','withdraw','send'].forEach(t => {
+      document.getElementById('wtab-' + t).classList.toggle('active', t === tab);
+      document.getElementById('wpanel-' + t).classList.toggle('active', t === tab);
+    });
+    // Refresh available balance display when opening withdraw/send
+    if ((tab === 'withdraw' || tab === 'send') && _walletSummary) {
+      const bal = fmt(_walletSummary.balance);
+      document.getElementById('withdrawAvailable').textContent = bal;
+      document.getElementById('sendAvailable').textContent     = bal;
+    }
+  }
+
+  // ── Quick amount buttons ─────────────────────────
+  function setAmount(inputId, val) {
+    document.getElementById(inputId).value = val;
+  }
+
+  // ── Format currency ──────────────────────────────
+  function fmt(n) {
+    return '₵' + (parseFloat(n) || 0).toLocaleString('en-GH', { minimumFractionDigits:2, maximumFractionDigits:2 });
+  }
+
+  // ── Update ALL balance displays across the dashboard ──
+  function applyWalletSummary(s) {
+    _walletSummary = s;
+    _allTxns       = s.transactions || [];
+
+    const bal = fmt(s.balance);
+
+    // Wallet panel stat cards
+    const wb = document.getElementById('walletStatBalance');
+    const wd = document.getElementById('walletStatDeposited');
+    const ww = document.getElementById('walletStatWithdrawn');
+    const ws = document.getElementById('walletStatSent');
+    if (wb) wb.textContent = bal;
+    if (wd) wd.textContent = fmt(s.totalDeposited);
+    if (ww) ww.textContent = fmt(s.totalWithdrawn);
+    if (ws) ws.textContent = fmt(s.totalSent);
+
+    // Dashboard stat cards
+    const db = document.getElementById('statDashBalance');
+    const ds = document.getElementById('statDashBalanceSub');
+    if (db) { db.textContent = bal; db.style.color = s.balance > 0 ? 'var(--text)' : ''; }
+    if (ds) ds.textContent = s.balance > 0 ? 'Available for use' : 'No deposits yet';
+
+    // Dashboard mini wallet card
+    const dwb  = document.getElementById('dashWalletBalance');
+    const dwn  = document.getElementById('dashWalletNote');
+    if (dwb) { dwb.textContent = bal; dwb.style.color = s.balance > 0 ? '#fff' : 'rgba(255,255,255,0.5)'; }
+    if (dwn) dwn.textContent = s.balance > 0 ? 'Ready to invest or transfer' : 'Fund your wallet to get started';
+
+    // Available balance in withdraw/send tabs
+    document.getElementById('withdrawAvailable').textContent = bal;
+    document.getElementById('sendAvailable').textContent     = bal;
+
+    // Render transactions
+    renderTransactions();
+    renderDashboardRecent();
+  }
+
+  // ── Render the full transactions list ────────────
+  function renderTransactions() {
+    const filter   = (document.getElementById('txnFilter') || {}).value || 'all';
+    const filtered = filter === 'all' ? _allTxns : _allTxns.filter(t => t.type === filter);
+    const el       = document.getElementById('txnList');
+    if (!el) return;
+
+    if (filtered.length === 0) {
+      el.innerHTML = `<div class="empty-state">
+        <div class="es-icon">📋</div>
+        <div class="es-title">No transactions yet</div>
+        <div class="es-sub">When you deposit, withdraw, or send money, your history appears here.</div>
+      </div>`;
+      return;
+    }
+    el.innerHTML = filtered.map(t => txnRowHTML(t)).join('');
+  }
+
+  // ── Render 5 recent transactions on the dashboard ──
+  function renderDashboardRecent() {
+    const el = document.getElementById('dashRecentTxns');
+    if (!el) return;
+    const recent = _allTxns.slice(0, 5);
+    if (recent.length === 0) {
+      el.innerHTML = `<div class="empty-state" style="padding:2rem 1.5rem">
+        <div class="es-icon">↔️</div>
+        <div class="es-title">No transactions yet</div>
+        <div class="es-sub">Your transactions will appear here once you make a deposit or transfer.</div>
+      </div>`;
+      return;
+    }
+    el.innerHTML = recent.map(t => txnRowHTML(t)).join('');
+  }
+
+  // ── Build a single transaction row ───────────────
+  function txnRowHTML(t) {
+    const isCredit = t.type === 'deposit' || t.type === 'transfer_received';
+    const icons    = { deposit:'⬇', withdraw:'⬆', transfer_sent:'➡', transfer_received:'⬅' };
+    const classes  = { deposit:'deposit', withdraw:'withdraw', transfer_sent:'sent', transfer_received:'received' };
+    const labels   = { deposit:'Deposit', withdraw:'Withdrawal', transfer_sent:'Sent', transfer_received:'Received' };
+    const sign     = isCredit ? '+' : '−';
+    const amtClass = isCredit ? 'credit' : 'debit';
+
+    const dateStr = new Date(t.createdAt).toLocaleDateString('en-GH', {
+      day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'
+    });
+
+    const note = t.note || labels[t.type] || t.type;
+
+    return `<div class="txn-row">
+      <div class="txn-icon ${classes[t.type]}">${icons[t.type]}</div>
+      <div class="txn-details">
+        <div class="txn-title">${escHtml(note)}</div>
+        <div class="txn-date">${dateStr}</div>
+      </div>
+      <div class="txn-amount ${amtClass}">${sign}${fmt(t.amount)}</div>
+    </div>`;
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ── Load wallet summary from backend ─────────────
+  async function loadWalletSummary() {
+    try {
+      const res = await fetch(API + '/wallet/summary', {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        applyWalletSummary(data);
+        // Cache locally for instant display on next load
+        localStorage.setItem('atlasWallet', JSON.stringify(data));
+      }
+    } catch(e) {
+      // Backend offline — restore from cache
+      try {
+        const cached = JSON.parse(localStorage.getItem('atlasWallet') || 'null');
+        if (cached) applyWalletSummary(cached);
+      } catch(e2) {}
+    }
+  }
+
+  // ── DEPOSIT ──────────────────────────────────────
+  async function doDeposit() {
+    const amount = parseFloat(document.getElementById('depositAmount').value);
+    if (!amount || amount <= 0) { showToast('Please enter a valid amount.', true); return; }
+
+    const btn = document.getElementById('depositBtn');
+    btn.textContent = '⌛ Processing…'; btn.disabled = true;
+
+    try {
+      const res  = await fetch(API + '/wallet/deposit', {
+        method:  'POST',
+        headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + token },
+        body:    JSON.stringify({ amount })
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        document.getElementById('depositAmount').value = '';
+        showToast(`✅ ₵${amount.toFixed(2)} deposited successfully!`);
+        await loadWalletSummary();
+      } else {
+        showToast(data.message || 'Deposit failed.', true);
+      }
+    } catch(e) {
+      showToast('Could not connect to server. Please try again.', true);
+    } finally {
+      btn.textContent = '➕ Deposit Funds'; btn.disabled = false;
+    }
+  }
+
+  // ── WITHDRAW ─────────────────────────────────────
+  async function doWithdraw() {
+    const amount = parseFloat(document.getElementById('withdrawAmount').value);
+    if (!amount || amount <= 0) { showToast('Please enter a valid amount.', true); return; }
+
+    const btn = document.getElementById('withdrawBtn');
+    btn.textContent = '⌛ Processing…'; btn.disabled = true;
+
+    try {
+      const res  = await fetch(API + '/wallet/withdraw', {
+        method:  'POST',
+        headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + token },
+        body:    JSON.stringify({ amount })
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        document.getElementById('withdrawAmount').value = '';
+        showToast(`✅ ₵${amount.toFixed(2)} withdrawn successfully!`);
+        await loadWalletSummary();
+      } else {
+        showToast(data.message || 'Withdrawal failed.', true);
+      }
+    } catch(e) {
+      showToast('Could not connect to server. Please try again.', true);
+    } finally {
+      btn.textContent = '⬆ Withdraw Funds'; btn.disabled = false;
+    }
+  }
+
+  // ── LOOKUP RECIPIENT ─────────────────────────────
+  async function doLookup() {
+    const fullName = document.getElementById('sendName').value.trim();
+    const phone    = document.getElementById('sendPhone').value.trim();
+
+    if (!fullName) { showToast('Please enter the recipient\'s full name.', true); return; }
+    if (!phone)    { showToast('Please enter the recipient\'s phone number.', true); return; }
+
+    const btn = document.getElementById('lookupBtn');
+    btn.textContent = '🔍 Searching…'; btn.disabled = true;
+
+    try {
+      const res  = await fetch(API + '/wallet/lookup', {
+        method:  'POST',
+        headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + token },
+        body:    JSON.stringify({ fullName, phone })
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        // Store confirmed receiver ID
+        _receiverId = data.receiverId;
+
+        // Show confirm card
+        const initials = data.displayName.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2);
+        document.getElementById('transferAvatar').textContent      = initials;
+        document.getElementById('transferReceiverName').textContent = data.displayName;
+        document.getElementById('transferReceiverPhone').textContent = data.maskedPhone;
+
+        document.getElementById('sendStep1').style.display = 'none';
+        document.getElementById('sendStep2').style.display = 'flex';
+      } else {
+        showToast(data.message || 'Account not found.', true);
+      }
+    } catch(e) {
+      showToast('Could not connect to server. Please try again.', true);
+    } finally {
+      btn.textContent = '🔍 Find Account'; btn.disabled = false;
+    }
+  }
+
+  // ── Reset send form back to step 1 ───────────────
+  function resetSend() {
+    _receiverId = null;
+    document.getElementById('sendStep1').style.display = 'flex';
+    document.getElementById('sendStep2').style.display = 'none';
+    document.getElementById('sendAmount').value = '';
+    document.getElementById('sendNote').value   = '';
+  }
+
+  // ── TRANSFER ─────────────────────────────────────
+  async function doTransfer() {
+    const amount = parseFloat(document.getElementById('sendAmount').value);
+    const note   = document.getElementById('sendNote').value.trim();
+
+    if (!amount || amount <= 0) { showToast('Please enter a valid amount to send.', true); return; }
+    if (!_receiverId)           { showToast('Recipient not confirmed. Please search again.', true); return; }
+
+    const btn = document.getElementById('sendBtn');
+    btn.textContent = '⌛ Sending…'; btn.disabled = true;
+
+    try {
+      const res  = await fetch(API + '/wallet/transfer', {
+        method:  'POST',
+        headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + token },
+        body:    JSON.stringify({ amount, receiverId: _receiverId, note })
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        resetSend();
+        document.getElementById('sendName').value  = '';
+        document.getElementById('sendPhone').value = '';
+        showToast(`✅ ${data.message}`);
+        await loadWalletSummary();
+      } else {
+        showToast(data.message || 'Transfer failed.', true);
+      }
+    } catch(e) {
+      showToast('Could not connect to server. Please try again.', true);
+    } finally {
+      btn.textContent = '➡ Send Money'; btn.disabled = false;
+    }
+  }
+
+  // ── ON LOAD: restore everything ─────────────────────
+  (async function init() {
+
+    // Always load banks, cards, KYC and wallet first — they don't need a profile to display
+    loadBankData();
+    loadCardData();
+    loadKycStatus();
+    // Restore cached wallet instantly so numbers aren't blank on load
+    try {
+      const cached = JSON.parse(localStorage.getItem('atlasWallet') || 'null');
+      if (cached) applyWalletSummary(cached);
+    } catch(e) {}
+    loadWalletSummary();
+
+    // Try to load profile from backend
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        const { data: profile } = await supabase.from('users').select('*').eq('id', session.user.id).single();
+        if (profile) {
+          localStorage.setItem('atlasUser', JSON.stringify(profile));
+          populateForm(profile);
+          applyProfileToUI(profile);
+          return;
+        }
+      }
+    } catch (e) { /* backend not running yet */ }
+
+    // Fallback: restore profile from localStorage (survives logout)
+    try {
+      const cached = JSON.parse(localStorage.getItem('atlasUser') || '{}');
+      if (cached && (cached.firstName || cached.first_name || cached.email)) {
+        populateForm(cached);
+        applyProfileToUI(cached);
+      }
+    } catch (e) {}
+  })();
+</script>
+
+
+
+</body>
+</html>

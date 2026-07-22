@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign In | Atlas Investment Global</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+    /* ── DARK THEME (default) ─────────────────────── */
+    :root {
+      --dark:       #0a0a14;
+      --dark-2:     #111127;
+      --dark-3:     #1a1a35;
+      --card-bg:    #13132a;
+      --gold:       #c49b53;
+      --gold-light: #e0b97a;
+      --gold-dim:   rgba(196,155,83,0.15);
+      --text:       #e8e8f0;
+      --text-muted: #8888aa;
+      --border:     rgba(196,155,83,0.2);
+      --border-dim: rgba(255,255,255,0.08);
+      --radius:     12px;
+      --left-bg-1:  #1a1a35;
+      --left-bg-2:  #111127;
+      --input-bg:   #111127;
+      --right-bg:   #0a0a14;
+    }
+
+    /* ── LIGHT THEME ──────────────────────────────── */
+    [data-theme="light"] {
+      --dark:       #f5f5f0;
+      --dark-2:     #eeeee8;
+      --dark-3:     #e4e4dc;
+      --card-bg:    #ffffff;
+      --gold:       #a07830;
+      --gold-light: #c49b53;
+      --gold-dim:   rgba(160,120,48,0.12);
+      --text:       #1a1a2e;
+      --text-muted: #555577;
+      --border:     rgba(160,120,48,0.3);
+      --border-dim: rgba(0,0,0,0.1);
+      --left-bg-1:  #1a1a35;
+      --left-bg-2:  #111127;
+      --input-bg:   #f0f0ea;
+      --right-bg:   #f8f8f3;
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--right-bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    /* ── THEME TOGGLE BUTTON ──────────────────────── */
+    .theme-toggle {
+      position: fixed;
+      top: 1.2rem;
+      right: 1.5rem;
+      z-index: 999;
+      background: var(--gold-dim);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 0.4rem 0.9rem;
+      cursor: pointer;
+      font-size: 0.8rem;
+      color: var(--gold);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.2s ease;
+    }
+    .theme-toggle:hover { background: var(--border); }
+    .theme-toggle .toggle-icon { font-size: 1rem; }
+
+    /* ── LEFT SIDE (always dark — branding) ───────── */
+    .auth-left {
+      flex: 1;
+      background: linear-gradient(135deg, var(--left-bg-1) 0%, var(--left-bg-2) 100%);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 3rem;
+      overflow: hidden;
+    }
+    .auth-left-orb {
+      position: absolute;
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(196,155,83,0.2) 0%, transparent 70%);
+      top: -100px; right: -100px;
+      border-radius: 50%;
+      filter: blur(80px);
+    }
+    .auth-logo {
+      display: flex; align-items: center; gap: 0.6rem;
+      text-decoration: none; margin-bottom: 3rem;
+      position: relative; z-index: 1;
+    }
+    .logo-mark {
+      width: 38px; height: 38px;
+      background: #c49b53; color: #0a0a14;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.2rem; font-weight: 700; border-radius: 8px;
+    }
+    .logo-text { font-family:'Cormorant Garamond',serif; font-size:1.2rem; font-weight:600; color:#fff; }
+    .logo-accent { color: #c49b53; margin-left: 0.2em; }
+    .auth-headline {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.8rem; font-weight: 300; line-height: 1.1;
+      color: #fff; margin-bottom: 1rem; position: relative; z-index: 1;
+    }
+    .auth-headline em { font-style: italic; color: #c49b53; }
+    .auth-sub { color: rgba(255,255,255,0.5); font-size: 0.95rem; position: relative; z-index: 1; }
+    .auth-quote {
+      position: relative; z-index: 1;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 1.5rem; margin-top: 3rem;
+    }
+    .auth-quote blockquote {
+      font-size: 0.92rem; color: rgba(255,255,255,0.6);
+      font-style: italic; line-height: 1.7; margin-bottom: 1rem;
+    }
+    .auth-quote cite { font-size: 0.8rem; color: #c49b53; font-style: normal; }
+    .auth-stats { display: flex; gap: 2rem; position: relative; z-index: 1; }
+    .auth-stat { display: flex; flex-direction: column; gap: 0.2rem; }
+    .auth-stat strong { font-family:'Cormorant Garamond',serif; font-size:1.8rem; font-weight:600; color:#c49b53; }
+    .auth-stat span { font-size: 0.78rem; color: rgba(255,255,255,0.4); }
+
+    /* ── RIGHT SIDE ───────────────────────────────── */
+    .auth-right {
+      width: 480px;
+      display: flex; align-items: center; justify-content: center;
+      padding: 3rem 2.5rem;
+      background: var(--right-bg);
+      border-left: 1px solid var(--border-dim);
+      transition: background 0.3s ease;
+    }
+    .auth-form-container { width: 100%; max-width: 380px; }
+
+    /* ── TABS ─────────────────────────────────────── */
+    .auth-tabs {
+      display: flex; margin-bottom: 2.5rem;
+      border-bottom: 1px solid var(--border-dim);
+    }
+    .auth-tab {
+      flex: 1; padding: 0.9rem 0; background: none; border: none;
+      color: var(--text-muted); font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem; cursor: pointer;
+      border-bottom: 2px solid transparent; margin-bottom: -1px;
+      transition: all 0.3s ease;
+    }
+    .auth-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+    .auth-panel { display: none; }
+    .auth-panel.active { display: block; }
+
+    .auth-form-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.8rem; font-weight: 300; margin-bottom: 0.4rem;
+      color: var(--text);
+    }
+    .auth-form-sub { font-size: 0.88rem; color: var(--text-muted); margin-bottom: 2rem; }
+
+    /* ── FORM ELEMENTS ────────────────────────────── */
+    .form-group { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1rem; }
+    .form-group label { font-size: 0.8rem; color: var(--text-muted); }
+    .form-group input {
+      background: var(--input-bg);
+      border: 1px solid var(--border-dim);
+      border-radius: 8px; padding: 0.9rem 1rem;
+      color: var(--text); font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem; outline: none;
+      transition: all 0.3s ease; width: 100%;
+    }
+    .form-group input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px var(--gold-dim);
+    }
+    .form-group input::placeholder { color: var(--text-muted); opacity: 0.5; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+    .forgot-link {
+      display: block; text-align: right; font-size: 0.8rem;
+      color: var(--gold); text-decoration: none; margin-bottom: 1.5rem;
+    }
+    .btn-primary {
+      display: block; width: 100%; padding: 0.95rem;
+      background: var(--gold); color: #0a0a14;
+      border: none; border-radius: 8px;
+      font-family: 'DM Sans', sans-serif; font-weight: 600;
+      font-size: 0.95rem; cursor: pointer;
+      transition: all 0.3s ease; text-align: center;
+    }
+    .btn-primary:hover { background: var(--gold-light); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+
+    .auth-divider {
+      display: flex; align-items: center; gap: 1rem;
+      margin: 1.5rem 0; color: var(--text-muted); font-size: 0.8rem;
+    }
+    .auth-divider::before, .auth-divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--border-dim);
+    }
+    .terms { font-size: 0.78rem; color: var(--text-muted); text-align: center; margin-top: 1.2rem; }
+    .terms a { color: var(--gold); text-decoration: none; }
+
+    .success-msg {
+      background: rgba(107,189,126,0.1); border: 1px solid rgba(107,189,126,0.3);
+      border-radius: 8px; padding: 0.9rem 1rem; color: #6BBD7E;
+      font-size: 0.88rem; margin-bottom: 1rem; display: none;
+    }
+    .error-msg {
+      background: rgba(229,85,85,0.1); border: 1px solid rgba(229,85,85,0.3);
+      border-radius: 8px; padding: 0.9rem 1rem; color: #e55555;
+      font-size: 0.88rem; margin-bottom: 1rem; display: none;
+    }
+
+    @media (max-width: 900px) {
+      .auth-left { display: none; }
+      .auth-right { width: 100%; border-left: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── THEME TOGGLE ────────────────────────────────── -->
+<button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">
+  <span class="toggle-icon" id="toggleIcon">☀️</span>
+  <span id="toggleLabel">Light Mode</span>
+</button>
+
+<!-- ── LEFT SIDE ──────────────────────────────────── -->
+<div class="auth-left">
+  <div class="auth-left-orb"></div>
+  <div>
+    <a href="index.html" class="auth-logo">
+      <div class="logo-mark">A</div>
+      <div class="logo-text">Atlas<span class="logo-accent">Investment</span></div>
+    </a>
+    <h1 class="auth-headline">Your Wealth,<br/><em>Elevated.</em></h1>
+    <p class="auth-sub">Join thousands of investors growing their wealth with Atlas Investment Global.</p>
+    <div class="auth-quote">
+      <blockquote>"Atlas has transformed my approach to investing. The returns have been consistently outstanding and the team is always available."</blockquote>
+      <cite>— Benjamin Oblock, Senior Client since 2018</cite>
+    </div>
+  </div>
+  <div class="auth-stats">
+    <div class="auth-stat"><strong>₵4.2B+</strong><span>Assets Managed</span></div>
+    <div class="auth-stat"><strong>12,000+</strong><span>Global Clients</span></div>
+    <div class="auth-stat"><strong>98%</strong><span>Customer Continuity</span></div>
+  </div>
+</div>
+
+<!-- ── RIGHT SIDE ─────────────────────────────────── -->
+<div class="auth-right">
+  <div class="auth-form-container">
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-tab="login">Sign In</button>
+      <button class="auth-tab" data-tab="register">Register</button>
+    </div>
+
+    <!-- ── LOGIN PANEL ─────────────────────────────── -->
+    <div class="auth-panel active" id="tab-login">
+      <h2 class="auth-form-title">Welcome Back</h2>
+      <p class="auth-form-sub">Sign in to access your investment dashboard</p>
+      <div id="loginSuccess" class="success-msg"></div>
+      <div id="loginError" class="error-msg"></div>
+      <form id="loginForm">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="loginEmail" placeholder="larryking@example.com" required/>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" placeholder="••••••••" required/>
+        </div>
+        <a href="#" class="forgot-link">Forgot password?</a>
+        <button type="submit" class="btn-primary" id="loginBtn">Sign In to Dashboard</button>
+        <div class="auth-divider">or</div>
+        <p class="terms">Don't have an account? <a href="#" class="switch-tab" data-target="register">Create one</a></p>
+      </form>
+    </div>
+
+    <!-- ── REGISTER PANEL ──────────────────────────── -->
+    <div class="auth-panel" id="tab-register">
+      <h2 class="auth-form-title">Get Started</h2>
+      <p class="auth-form-sub">Create your account and begin your investment journey</p>
+      <div id="registerSuccess" class="success-msg"></div>
+      <div id="registerError" class="error-msg"></div>
+      <form id="registerForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label>First Name</label>
+            <!-- ✅ FIXED: Added id="regFirstName" -->
+            <input type="text" id="regFirstName" placeholder="Larry" required/>
+          </div>
+          <div class="form-group">
+            <label>Last Name</label>
+            <!-- ✅ FIXED: Added id="regLastName" -->
+            <input type="text" id="regLastName" placeholder="King" required/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <!-- ✅ FIXED: Added id="regEmail" -->
+          <input type="email" id="regEmail" placeholder="larryking@example.com" required/>
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <!-- ✅ FIXED: Added id="regPhone" -->
+          <input type="tel" id="regPhone" placeholder="+233 202082913"/>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <!-- ✅ FIXED: Added id="regPassword" -->
+          <input type="password" id="regPassword" placeholder="Min. 8 characters" required minlength="8"/>
+        </div>
+        <div class="form-group">
+          <label>Confirm Password</label>
+          <input type="password" id="confirmPassword" placeholder="Repeat password" required/>
+        </div>
+        <!-- ✅ FIXED: Removed <a> tag inside <button>. JS handles redirect now -->
+        <button type="submit" class="btn-primary" id="registerBtn">Create Account</button>
+        <p class="terms" style="margin-top:1rem">
+          By registering, you agree to our <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.
+        </p>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // ── THEME TOGGLE ────────────────────────────────────
+  function toggleTheme() {
+    const html = document.documentElement;
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    const newTheme = isDark ? 'light' : 'dark';
+    html.setAttribute('data-theme', newTheme);
+    localStorage.setItem('atlasTheme', newTheme);
+    document.getElementById('toggleIcon').textContent  = isDark ? '🌙' : '☀️';
+    document.getElementById('toggleLabel').textContent = isDark ? 'Dark Mode' : 'Light Mode';
+  }
+
+  // Apply saved theme on load
+  (function() {
+    const saved = localStorage.getItem('atlasTheme') || 'dark';
+    document.documentElement.setAttribute('data-theme', saved);
+    document.getElementById('toggleIcon').textContent  = saved === 'dark' ? '☀️' : '🌙';
+    document.getElementById('toggleLabel').textContent = saved === 'dark' ? 'Light Mode' : 'Dark Mode';
+  })();
+
+  // ── TAB SWITCHING ───────────────────────────────────
+  const authTabs   = document.querySelectorAll('.auth-tab');
+  const authPanels = document.querySelectorAll('.auth-panel');
+
+  function switchTab(targetId) {
+    authTabs.forEach(t => t.classList.remove('active'));
+    authPanels.forEach(p => p.classList.remove('active'));
+    const tab   = document.querySelector(`.auth-tab[data-tab="${targetId}"]`);
+    const panel = document.getElementById(`tab-${targetId}`);
+    if (tab)   tab.classList.add('active');
+    if (panel) panel.classList.add('active');
+  }
+
+  authTabs.forEach(tab => tab.addEventListener('click', () => switchTab(tab.dataset.tab)));
+  document.querySelectorAll('.switch-tab').forEach(link => {
+    link.addEventListener('click', (e) => { e.preventDefault(); switchTab(link.dataset.target); });
+  });
+  if (window.location.hash === '#register') switchTab('register');
+
+  // ── HELPER: show/hide messages ──────────────────────
+  function showMsg(el, msg) { el.style.display = 'block'; el.textContent = msg; }
+  function hideMsg(el)      { el.style.display = 'none';  el.textContent = ''; }
+
+  // ── LOGIN FORM ──────────────────────────────────────
+  // ✅ FIXED: Real API call to backend instead of fake setTimeout
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn       = document.getElementById('loginBtn');
+    const successEl = document.getElementById('loginSuccess');
+    const errorEl   = document.getElementById('loginError');
+    hideMsg(successEl); hideMsg(errorEl);
+
+    const email    = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+
+    btn.textContent = 'Signing in...';
+    btn.disabled    = true;
+
+    const supabase = window.supabase.createClient(
+      'https://xnpdrvdpbiumqwojwgaf.supabase.co',
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhucGRydmRwYml1bXF3b2p3Z2FmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYyODI0MTQsImV4cCI6MjA5MTg1ODQxNH0.Ds3dwsYl3acEFRnm_ohGwaSGUp4cUtYkE4w4nhl_z_U'
+    );
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      showMsg(errorEl, 'Invalid email or password. Please try again.');
+      btn.textContent = 'Sign In to Dashboard';
+      btn.disabled    = false;
+    } else {
+      const { data: profile } = await supabase.from('users').select('*').eq('id', data.user.id).single();
+      localStorage.setItem('atlasUser', JSON.stringify({
+        id: data.user.id, email: data.user.email,
+        firstName: profile?.first_name || '', lastName: profile?.last_name || '',
+        phone: profile?.phone || ''
+      }));
+      showMsg(successEl, 'Welcome back! Redirecting to your dashboard...');
+      setTimeout(() => { window.location.href = 'atlas-dashboard.html'; }, 1200);
+    }
+  });
+
+  // ── REGISTER FORM ───────────────────────────────────
+  // ✅ FIXED: Real API call + proper password match check
+  document.getElementById('registerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn       = document.getElementById('registerBtn');
+    const successEl = document.getElementById('registerSuccess');
+    const errorEl   = document.getElementById('registerError');
+    hideMsg(successEl); hideMsg(errorEl);
+
+    const firstName = document.getElementById('regFirstName').value.trim();
+    const lastName  = document.getElementById('regLastName').value.trim();
+    const email     = document.getElementById('regEmail').value.trim();
+    const phone     = document.getElementById('regPhone').value.trim();
+    const password  = document.getElementById('regPassword').value;
+    const confirm   = document.getElementById('confirmPassword').value;
+
+    // Check passwords match before sending to backend
+    if (password !== confirm) {
+      showMsg(errorEl, 'Passwords do not match. Please check and try again.');
+      return;
+    }
+
+    btn.textContent = 'Creating account...';
+    btn.disabled    = true;
+
+   const supabase = window.supabase.createClient(
+      'https://xnpdrvdpbiumqwojwgaf.supabase.co',
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhucGRydmRwYml1bXF3b2p3Z2FmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYyODI0MTQsImV4cCI6MjA5MTg1ODQxNH0.Ds3dwsYl3acEFRnm_ohGwaSGUp4cUtYkE4w4nhl_z_U'
+    );
+    const { data, error } = await supabase.auth.signUp({ email, password });
+    if (error) {
+      showMsg(errorEl, error.message || 'Registration failed. Please try again.');
+      btn.textContent = 'Create Account';
+      btn.disabled    = false;
+    } else {
+      await supabase.from('users').insert([{
+        id: data.user.id, email, first_name: firstName,
+        last_name: lastName, phone, password: 'supabase_auth'
+      }]);
+      localStorage.setItem('atlasUser', JSON.stringify({ id: data.user.id, email, firstName, lastName, phone }));
+      showMsg(successEl, 'Account created! Redirecting to your dashboard...');
+      setTimeout(() => { window.location.href = 'atlas-dashboard.html'; }, 1500);
+    }
+  });
+</script>
+</body>
+</html>
